@@ -6,10 +6,10 @@ Last updated: Nov 26, 2026
 - Local identity: `Arav Patel <aravp4@utexas.edu>`; confirm the address is verified on the GitHub account (not checkable with current token scopes).
 - Auth verified: `gh` logged in as `aravp4`; repo-local helper `!gh auth git-credential`; Git resolves username `aravp4`. System helper `osxkeychain` runs first and currently also returns `aravp4`. `gh` lives in `/opt/anaconda3/bin`. Global config unchanged.
 - Only collaborator is `aravp4`; teammates not added; no teammate code exists in the repo.
-- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis".
+- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis", `6c8234a` "Compare PCA, Mahalanobis, and RPCA scores on clean windows".
 
 ## Stage
-Milestones 1 to 3 approved and committed. Milestone 4 in progress (Nov 26). Push not approved.
+Milestones 1 to 3 committed. Milestone 4 approved and committed. Milestone 5 in progress (Nov 26). Push not approved.
 
 ## Completed
 - Reviewed announcement, teams file, proposal, master brief (§1–13, 18–21), HW6 code cells (representative), textbook contents, p37, p60, p180; syllabus AI policy; knowledge-base headings and style notes.
@@ -42,6 +42,18 @@ Milestones 1 to 3 approved and committed. Milestone 4 in progress (Nov 26). Push
 - rho 1.01: gap <1e-4, S change <=0.21%, identical top 15. Dense S is not an optimization artifact.
 - Method agreement: top-15 overlap 0.6..3.8 (chance 0.75), rank correlation -0.07..0.40.
 
+## Milestone 4 results (450 corrupted copies, 5 windows x 3 seeds, one trading day)
+- Signatures: `injectSpikes(M,magnitude,numFeatures,level,rng)` returns `MCorrupt,featureMask`; `injectWithdrawal(windowBook,cutFraction,duration,level,rng)` returns `MCorrupt,bookCorrupt,rowMask`; `rankingMetrics(score,rowMask)` returns `AP,precisionK` (tie-aware; matches scikit-learn AP to 1e-16 on 2000 tied cases); `scoreMethods(M)` returns `allScores,diagnostics,residuals`. Tables: `experiments`, `results`, `pcpResults`, `keptResults`.
+- Seeds: `default_rng([352,window,seed,0])` spikes, `[352,window,seed,1,duration]` withdrawals.
+- Runtime 67 s; 1350 PCP runs, 0 nonconverged, max duality gap 1.5e-3.
+- Prevalence 0.020 (K=6) or 0.033 (K=10); mean random AP 0.037 / 0.050.
+- Spikes, median AP at size 2/4/8, uniform: none 0.08/0.45/1.00; window PCA 0.64/0.76/0.58; calibration PCA 0.23/0.83/1.00; RPCA .5x 0.07/0.51/1.00; 1x 0.20/0.83/1.00; 2x 0.54/1.00/1.00; Mahalanobis (row) 0.81/1.00/1.00.
+- Spikes, row norm: none 0.12/0.81/1.00; window PCA 0.71/0.77/0.56; RPCA 1x 0.35/1.00/1.00; 2x 0.72/1.00/1.00; Mahalanobis 0.81/1.00/1.00.
+- Withdrawals: all median AP <=0.08, median precision@K 0, gain over clean AP <=0.031. Row change only 0.54 / 1.75 standardized units.
+- Window PCA absorbs spikes (surviving fraction 0.47 at size 2, 0.09 at size 8); RPCA 1x keeps >=0.95.
+- Weighted minus uniform (RPCA 1x, spikes, mean AP): L1 +0.076, L3 -0.102, L5 -0.477; same pattern without decomposition (+0.150, L5 -0.365).
+- Lambda .5x/1x/2x: median rank 1/11/20, density .94/.69/.065, pooled spike AP .55/.84/1.00. At 2x L is full rank (not a low-rank separation). None selected.
+
 ## Commands
 `jupyter nbconvert --to notebook --execute --inplace COE352_Final_Project.ipynb`
 
@@ -53,8 +65,8 @@ Anaconda Python 3.12.7, NumPy 1.26.4, Matplotlib 3.9.2; pandas, scikit-learn, th
 2. PCP + synthetic. Done, passed (pending review). Pass: `softThreshold([-3,0,2],1)=[-2,0,1]`; `SVT(diag(3,1),1)=diag(2,0)`; `M=0` returns zeros; on T=200,d=30,r=2,p=0.02 residual below tol within maxIter, target L error below 1e-3; controls `STrue=0` and dense S reported.
 3. LOBSTER + features. Done, passed (pending review). Pass: equal row counts, 4D=20 raw and 6 message columns, no dummies, bid<ask, finite `T x d`, calibration before evaluation, spectrum/energy/stable rank on 3+ windows.
 4. PCA baselines. Done, passed (pending review). Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
-5. Injections A, B (Nov 28). Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
-6. 2x2 comparison (Nov 28–29). Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
+5. Injections A, B. Done, passed (pending review). Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
+6. 2x2 comparison. Done (pending review). Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
 7. Failure case C, lambda and window sensitivity, natural case study, Restart and Run All (Nov 29).
 8. Optional randomized SVD only if 1–7 pass.
 
@@ -67,8 +79,7 @@ Approved Nov 26 (details in `AGENTS.md`): imbalance replaces level-1 bid distanc
 - HW5 notebook (`randomizedSVD`, style) not available.
 - `d=20` is very skinny; PCP recovery theory gives weak guarantees there.
 - Confirm report date on Canvas (Group 6 presents Dec 7).
-- Injections of size `z` must be sized against evaluation |z| below 3.
+- Evaluation |z| is below 3, so size-8 spikes are trivially detectable.
 
 ## Exact next task
-Milestone 4: injections A (isolated spikes in standardized features) and B (3..10 event liquidity withdrawal on raw top sizes, then `buildFeatures`) on copies of `cleanWindows`, with row labels, repeated over windows and seeds. Report average precision, precision@K, prevalence.
-Pending approval: injection grid, and a predeclared lambda sensitivity (0.5x, 1x, 2x) reported for all values, not selected from labels.
+Milestone 5: coherent/persistent disturbance (20..50 consecutive rows, several levels) as the failure case; window-size sensitivity (150/300/600); natural high-score case study with message types. Randomized SVD only after that (skinny d=20 makes a speedup unlikely). Then report and slides.
