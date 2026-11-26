@@ -21,6 +21,8 @@ Reference files live in the parent folder (`../`). Read them there; never copy t
 - D. 2x2 comparison: PCA/RPCA x uniform/top-of-book weights `[5,4,3,2,1]/15`, fixed before evaluation.
 - E. Optional only after A–D: randomized SVD inside PCP, reusing the homework `randomizedSVD`.
 
+Randomized SVD: standalone benchmark only (done); not integrated into PCP.
+
 Approved by Arav (Nov 26):
 - Features per level `[askDistance,logAskSize,bidDistance,logBidSize]`, except level-1 `bidDistance` (identical to `askDistance`, both half spread) is replaced by top-level imbalance. 20 columns.
 - Uniform score `sum_j (1/5)*norm(level j)`, weighted score uses `[5,4,3,2,1]/15`; also report the row 2-norm.
@@ -62,7 +64,7 @@ PCP/IALM is **not** in the textbook. Cite Candès, Li, Ma, Wright (2011, arXiv 0
 - Remote: `https://github.com/aravp4/COE352_FinalProject_Group6.git`.
 - Commit or push only after Arav reviews and approves. No push, force-push, merge, rebase, branch deletion, history rewrite, or discarding changes without approval.
 - Commits use Arav's verified repo-local `aravp4` identity. Never change global Git config. **No AI co-author trailers, no AI attribution lines in commits or PRs, no AI collaborators.**
-- Course AI policy: students must understand, verify, and explain all work. Keep any AI-use acknowledgment in README/report, separate from Git metadata.
+- Course AI policy: students must understand, verify, and explain all work. Add an AI-use acknowledgment only where the course requires it (the syllabus AI policy text asks for understanding and verification, not a disclosure statement; check Canvas before report submission), and keep it truthful and separate from Git metadata.
 - Never commit course materials, raw data, credentials, or environment files.
 
 ## Handoff

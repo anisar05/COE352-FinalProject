@@ -6,22 +6,33 @@ Last updated: Nov 26, 2026
 - Local identity: `Arav Patel <aravp4@utexas.edu>`; confirm the address is verified on the GitHub account (not checkable with current token scopes).
 - Auth verified: `gh` logged in as `aravp4`; repo-local helper `!gh auth git-credential`; Git resolves username `aravp4`. System helper `osxkeychain` runs first and currently also returns `aravp4`. `gh` lives in `/opt/anaconda3/bin`. Global config unchanged.
 - Only collaborator is `aravp4`; teammates not added; no teammate code exists in the repo.
-- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis", `6c8234a` "Compare PCA, Mahalanobis, and RPCA scores on clean windows", `90cf67c` "Evaluate injected anomalies, weighted scoring, and lambda sensitivity".
+- Final consolidation commit: "Add randomized SVD benchmark and consolidate results" (latest; see `git log`).
+- Earlier local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis", `6c8234a` "Compare PCA, Mahalanobis, and RPCA scores on clean windows", `90cf67c` "Evaluate injected anomalies, weighted scoring, and lambda sensitivity", `261f080` "Add persistent-shift, window-size, and natural-event studies".
 
 ## Stage
-Milestones 1 to 3 committed. Milestones 1 to 5 approved and committed. Randomized SVD benchmark and consolidation in progress (Nov 26). Push not authorized.
+**Computational work complete and committed (Nov 26), pending independent review.** Push not authorized. Report and slides not started.
+
+## Milestones
+| # | Content | Commit |
+|---|---|---|
+| 0 | Setup, shared files | `9d9ecd5` |
+| 1 | PCP and synthetic validation | `0cc1f00` |
+| 2 | Duality gap, LOBSTER data, features, spectra | `219a638` |
+| 3 | PCA, Mahalanobis, PCP on clean windows | `6c8234a` |
+| 4 | Spikes, withdrawals, weighting, lambda | `90cf67c` |
+| 5 | Coherent block, window size, natural events, summary | `261f080` |
+| 6 | Randomized SVD benchmark, figures, consolidation | final commit |
 
 ## Completed
-- Reviewed announcement, teams file, proposal, master brief (§1–13, 18–21), HW6 code cells (representative), textbook contents, p37, p60, p180; syllabus AI policy; knowledge-base headings and style notes.
-- Drafted `AGENTS.md`, `CLAUDE.md`, `PROJECT_PROGRESS.md`, `README.md`, `.gitignore`. Moved into the repo on Nov 26; parent folder keeps short pointer `AGENTS.md` and `CLAUDE.md`.
+Context review (announcement, teams file, proposal, master brief sections, HW6 code cells, relevant textbook pages, syllabus AI policy), milestones 0 to 6 above. The notebook is the source of truth; edit it directly (the scripts that first generated it are not in the repository).
 
 ## Signatures
 `softThreshold(X,tau)`, `singularThreshold(X,tau)`, `runRPCA(M,lam=None,mu=None,rho=1.05,maxIter=500,tol=1e-6)` returns `L,S,errors,Y` (Y added for the gap); `pcpObjective(L,S,lam)`; `dualityGap(M,L,Y,lam)` returns `gap,primal,dual`; `buildFeatures(book)`; `rankMeasures(A)` returns `s,cumulativeEnergy,k90,k95,k99,stableRank,numericalRank`; `buildSynthetic(T,d,r,p,spikeSize,rng)` returns `LTrue,STrue`.
 
-## Results (Nov 26, seed 352, T=200, d=30, spikes +-5, unit-std LTrue)
+## Milestone 1 results (seed 352, T=200, d=30, spikes +-5, unit-std LTrue)
 - Easy case r=2, p=0.02: 21 iterations, L error 4.93e-7, S error 3.58e-7, rank 2, support precision/recall 1.
 - rho study (r=5, p=0.005): L error 3.55e-2 (rho 1.5), 9.08e-3 (1.2), 2.30e-3 (1.05), 1.61e-3 (1.01). r=10: rank 17 at rho 1.5, 10 at 1.05.
-- Sweep, 3 trials, median L error: r=2 about 1e-6 (one 5% trial 8.98e-3); r=5 2.3e-4 to 6.4e-2; r=10 5.4e-2 to 0.19. All converged.
+- Sweep, 3 trials, median L error: r=2 about 1e-6 (one 5% trial 8.98e-3); r=5 2.3e-4 to 6.4e-2; r=10 5.3e-2 to 0.19. All converged.
 - All 22 of 36 trials with L error above 1e-3 had negative objective gap: PCP at this lambda prefers a pair other than the truth.
 - Controls: p=0 gives S=0; p=0.30 L error 0.130; r=20 L error 0.467.
 - Recall is 1 but support precision is low at high rank (threshold 1e-3 on S).
@@ -66,32 +77,73 @@ Milestones 1 to 3 committed. Milestones 1 to 5 approved and committed. Randomize
 ## Limitations
 One ticker and day; correlated windows; feature-space injections are not exchange simulations; block pattern is a single fixed sign pattern on size features; window study confounds length with effective lambda, content, and positive count; no labels for natural events.
 
+## Randomized SVD benchmark (p=5, q=0, 1 thread, 200 timed runs, 50 sketches)
+- `randomizedSVD(A,k,p,rng)` returns `U,s,VT`; table `benchmarkResults`, saved to `figures/randomizedSVDTable.csv`.
+- Windows 300x20 and calibration 29698x20. k=5: speedup 1.7..1.9, error 9..13% above exact; k=10: about 1.2, error 9..24% above; k=15 (sketch=20): exact error, speedup about 0.87. Timings vary by run and machine.
+- Not integrated into PCP (PCP rank 10..11; thresholding needs all values above 1/mu). Power iterations not tested.
+
+## Final verification (Nov 26)
+- In-place `nbconvert --execute`: 46 code cells, in order, no errors.
+- Fresh execution in a clean directory holding only the notebook and the two data CSVs: no errors, 16 files written to `figures/`.
+- Scripted audit of 73 numerical claims against computed values: 71 passed; 2 rounding errors found and fixed (rank-10 lower median 5.3e-2, k=10 error lower bound 9%). Audit script not stored in the repository.
+- Figures from an in-place run and a clean-directory run: all non-timing PNGs and `summaryTable.csv` identical; `penaltyGrowth.png`, `randomizedSVD.png`, and timing columns differ because they record runtimes; other columns of `randomizedSVDTable.csv` agree.
+- The two text fixes above and later documentation edits were made after the full run; code cells unchanged.
+- 3090 PCP runs in the three anomaly studies: 0 nonconverged, max duality gap 3.8e-3.
+
+## Report materials (`figures/`)
+- Method and validation: syntheticRecovery, penaltyGrowth, syntheticSweep
+- Data and low-rank structure: tradingDay, singularSpectrum, cleanDecomposition
+- Contributions: detectionMagnitude, weightingByLevel, coherentBlock, windowSize, lambdaSensitivity, factorSummary, summaryTable.csv
+- Interpretation: naturalEvents. Extension: randomizedSVD, randomizedSVDTable.csv
+
+## Review points for the independent review (verify, report before changing)
+1. `runRPCA`: IALM update order, `Y=0`, mu/rho schedule, stopping on primal residual only.
+2. `dualityGap`: dual constraints `||Y||_2<=1`, `max|Y|<=lambda`; "truth is not the minimizer" uses feasible pair `(L,M-L)`.
+3. `buildFeatures` and data checks: column order, bps distances, imbalance replacement, message/book consistency.
+4. Leakage: calibration-only mean/std, PCA rank rule, calibration PCA, Mahalanobis; window-fitted methods see the contaminated window.
+5. Injections: masks, paired seeds, non-overlap; block uses all-negative signs on size columns; `kept` is measured on injected entries only.
+6. `rankingMetrics`: tie handling, scores rounded to 10 decimals, expected precision@K.
+7. `summary` table: "Fraction removed" rows pool two durations, so prevalence 0.027 is a median of 0.020 and 0.033.
+8. Window study: RPCA "fixed" at T=300 duplicates "standard"; effective lambda confound.
+9. Mahalanobis uses a row score while some tables show level-uniform scores for others; row-norm tables are the like-for-like comparison.
+10. Cross-cell globals and reused names (`lam`, `L`, `S`, `s`, `k`, `start`); default arguments of `scoreMethods`.
+11. Discussion wording against outputs and overstatement (one stock, one day); timing-based sentences.
+12. `randomizedSVD` against Arav's HW5 conventions (notebook unavailable).
+13. Textbook section/theorem citations and bibliography details; figure legibility at report size.
+
 ## Commands
-`jupyter nbconvert --to notebook --execute --inplace COE352_Final_Project.ipynb`
+`jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1500 COE352_Final_Project.ipynb` (about 5 minutes)
 
 ## Environment
-Anaconda Python 3.12.7, NumPy 1.26.4, Matplotlib 3.9.2; pandas, scikit-learn, threadpoolctl import.
+Notebook kernel (Anaconda `python3`): Python 3.12.2, NumPy 1.26.4, Pandas 2.2.2, Matplotlib 3.9.2, threadpoolctl 3.5.0.
 
 ## Plan and acceptance tests
 1. Repo setup. Done: identity and auth checked; no teammate code yet.
-2. PCP + synthetic. Done, passed (pending review). Pass: `softThreshold([-3,0,2],1)=[-2,0,1]`; `SVT(diag(3,1),1)=diag(2,0)`; `M=0` returns zeros; on T=200,d=30,r=2,p=0.02 residual below tol within maxIter, target L error below 1e-3; controls `STrue=0` and dense S reported.
-3. LOBSTER + features. Done, passed (pending review). Pass: equal row counts, 4D=20 raw and 6 message columns, no dummies, bid<ask, finite `T x d`, calibration before evaluation, spectrum/energy/stable rank on 3+ windows.
-4. PCA baselines. Done, passed (pending review). Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
-5. Injections A, B. Done, passed (pending review). Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
-6. 2x2 comparison. Done (pending review). Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
-7. Failure case C, lambda and window sensitivity, natural case study, clean full execution. Done (pending review).
-8. Optional randomized SVD only if 1–7 pass.
+2. PCP + synthetic. Done, passed (pending independent review). Pass: `softThreshold([-3,0,2],1)=[-2,0,1]`; `SVT(diag(3,1),1)=diag(2,0)`; `M=0` returns zeros; on T=200,d=30,r=2,p=0.02 residual below tol within maxIter, target L error below 1e-3; controls `STrue=0` and dense S reported.
+3. LOBSTER + features. Done, passed (pending independent review). Pass: equal row counts, 4D=20 raw and 6 message columns, no dummies, bid<ask, finite `T x d`, calibration before evaluation, spectrum/energy/stable rank on 3+ windows.
+4. PCA baselines. Done, passed (pending independent review). Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
+5. Injections A, B. Done, passed (pending independent review). Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
+6. 2x2 comparison. Done (pending independent review). Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
+7. Failure case C, lambda and window sensitivity, natural case study, clean full execution. Done (pending independent review).
+8. Randomized SVD benchmark. Done (pending independent review).
 
 ## Decisions
 Approved Nov 26 (details in `AGENTS.md`): imbalance replaces level-1 bid distance; equal-weight uniform score plus row 2-norm; PCA window centering; `Y=0`; Mahalanobis score; no detection delay.
 
-## Open issues
-- Confirm `aravp4@utexas.edu` is verified on the GitHub account before pushing.
-- Collaborators to be added by Arav after the first commit.
-- HW5 notebook (`randomizedSVD`, style) not available.
-- `d=20` is very skinny; PCP recovery theory gives weak guarantees there.
-- Confirm report date on Canvas (Group 6 presents Dec 7).
-- Evaluation |z| is below 3, so size-8 spikes are trivially detectable.
+## Open issues and limitations
+- One stock and one day; windows and seeds are correlated; no significance claims.
+- Injections are feature-space or size edits, not exchange simulations; block experiment uses one fixed sign pattern on size features.
+- Window study confounds length with effective lambda, window content, and positive count.
+- PCP S is dense on real data at the default lambda; larger lambda gives full-rank L.
+- Withdrawals are near random for all methods.
+- d=20 is skinny; recovery theory is weak and randomized SVD has little to gain.
+- No detection delay (retrospective). Natural events are unlabeled.
+- HW5 notebook not available; `randomizedSVD` follows textbook 12.3 and the knowledge base, not verified against Arav's HW5 code.
+- Confirm `aravp4@utexas.edu` is verified on GitHub before pushing; collaborators to be added.
+- Confirm report due date on Canvas; Group 6 presents Dec 7.
+- Syllabus AI policy (checked Nov 26) requires students to understand, verify, and explain submitted work; no disclosure statement found there. Check Canvas before report submission; generic AI note removed from README.
+- LOBSTER data and course materials are not redistributed in the repository.
+- Several decisions logged above were added during execution; team should be able to explain them.
 
 ## Exact next task
-Decide on randomized SVD (recommend skipping or a small timing check: d=20, exact PCP takes about 0.06 s). Then report (6 pages) and slides (15 min, three speakers) from saved figures; literature citations to verify; push after email check so teammates can review.
+Independent mathematical and implementation review (read `AGENTS.md`, this file, then the notebook; use the review points). No new experiments unless Arav approves. Then report (6 pages) and slides (15 min, three speakers). Push only on Arav's authorization.
