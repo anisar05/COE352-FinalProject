@@ -6,10 +6,10 @@ Last updated: Nov 26, 2026
 - Local identity: `Arav Patel <aravp4@utexas.edu>`; confirm the address is verified on the GitHub account (not checkable with current token scopes).
 - Auth verified: `gh` logged in as `aravp4`; repo-local helper `!gh auth git-credential`; Git resolves username `aravp4`. System helper `osxkeychain` runs first and currently also returns `aravp4`. `gh` lives in `/opt/anaconda3/bin`. Global config unchanged.
 - Only collaborator is `aravp4`; teammates not added; no teammate code exists in the repo.
-- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis", `6c8234a` "Compare PCA, Mahalanobis, and RPCA scores on clean windows".
+- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis", `6c8234a` "Compare PCA, Mahalanobis, and RPCA scores on clean windows", `90cf67c` "Evaluate injected anomalies, weighted scoring, and lambda sensitivity".
 
 ## Stage
-Milestones 1 to 3 committed. Milestone 4 approved and committed. Milestone 5 in progress (Nov 26). Push not approved.
+Milestones 1 to 3 committed. Milestones 1 to 5 approved and committed. Randomized SVD benchmark and consolidation in progress (Nov 26). Push not authorized.
 
 ## Completed
 - Reviewed announcement, teams file, proposal, master brief (§1–13, 18–21), HW6 code cells (representative), textbook contents, p37, p60, p180; syllabus AI policy; knowledge-base headings and style notes.
@@ -54,6 +54,18 @@ Milestones 1 to 3 committed. Milestone 4 approved and committed. Milestone 5 in 
 - Weighted minus uniform (RPCA 1x, spikes, mean AP): L1 +0.076, L3 -0.102, L5 -0.477; same pattern without decomposition (+0.150, L5 -0.365).
 - Lambda .5x/1x/2x: median rank 1/11/20, density .94/.69/.065, pooled spike AP .55/.84/1.00. At 2x L is full rank (not a low-rank separation). None selected.
 
+## Milestone 5 results (medians over 5 windows x 3 seeds, one day, not independent)
+- Signatures: `injectBlock(M,magnitude,duration,pattern,start,rng)` (duration <=100) returns `MCorrupt,featureMask`; `scoreMethods(M,rank=11,baseLam=1/sqrt(300),multipliers)` returns `allScores,diagnostics,residuals`; injection functions gained optional `numRows`, `numIntervals` (defaults unchanged; M4 outputs verified identical); `addSummary(factor,setting,table)`. Tables: `blockResults`, `blockDiagnostics`, `sizeResults`, `sizeDiagnostics`, `summary`, `chosen`.
+- Seeds: `[352,window,seed,2..3]` blocks, `[352,window,seed,4..6,T]` window study.
+- Coherent block (10 size features), size 4, duration 20/50/100 (prevalence .067/.167/.333), row-norm AP: RPCA 1x 1.00/0.74/0.59; 2x 0.17/0.25/0.38; window PCA <=0.29; none, calibration PCA, Mahalanobis, RPCA .5x 1.00. Share left in S (1x) .74/.18/.14; random-sign control .96 and AP 1.00; median rank 11.
+- Window size 150/300/600: calibration ranks 10/11/12. Coherent (1/6 of window) RPCA standard lambda .22/.74/.55 (rank 11); fixed 1/sqrt(300) 1.00/.74/.33 (rank 4/11/20). Spike 2: Mahalanobis .92/.85/.84; window PCA .81/.82/.78; calibration .48/.53/.71; RPCA std .50/.44/.37; none .44/.27/.14. Withdrawals <=.09. Random AP for 3/6/12 spike rows: .050/.038/.029.
+- Natural events (clean peaks): window 3 row 161680 (3-share bid, spread .17 to .01, executed next message); window 5 row 234722 (1-share best ask, spread .06 vs median .11); window 2 row 126640 (306 shares at best ask executed in 3 ms, spread .05 to .14). No claim of intent.
+- Mahalanobis highest or tied in 8 of 11 summary settings (exceptions: both withdrawals, level-5 spikes).
+- Runtime about 25 s blocks, 73 s window study; 0 nonconverged; max gap 3.8e-3. Full notebook about 4 minutes.
+
+## Limitations
+One ticker and day; correlated windows; feature-space injections are not exchange simulations; block pattern is a single fixed sign pattern on size features; window study confounds length with effective lambda, content, and positive count; no labels for natural events.
+
 ## Commands
 `jupyter nbconvert --to notebook --execute --inplace COE352_Final_Project.ipynb`
 
@@ -67,7 +79,7 @@ Anaconda Python 3.12.7, NumPy 1.26.4, Matplotlib 3.9.2; pandas, scikit-learn, th
 4. PCA baselines. Done, passed (pending review). Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
 5. Injections A, B. Done, passed (pending review). Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
 6. 2x2 comparison. Done (pending review). Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
-7. Failure case C, lambda and window sensitivity, natural case study, Restart and Run All (Nov 29).
+7. Failure case C, lambda and window sensitivity, natural case study, clean full execution. Done (pending review).
 8. Optional randomized SVD only if 1–7 pass.
 
 ## Decisions
@@ -82,4 +94,4 @@ Approved Nov 26 (details in `AGENTS.md`): imbalance replaces level-1 bid distanc
 - Evaluation |z| is below 3, so size-8 spikes are trivially detectable.
 
 ## Exact next task
-Milestone 5: coherent/persistent disturbance (20..50 consecutive rows, several levels) as the failure case; window-size sensitivity (150/300/600); natural high-score case study with message types. Randomized SVD only after that (skinny d=20 makes a speedup unlikely). Then report and slides.
+Decide on randomized SVD (recommend skipping or a small timing check: d=20, exact PCP takes about 0.06 s). Then report (6 pages) and slides (15 min, three speakers) from saved figures; literature citations to verify; push after email check so teammates can review.

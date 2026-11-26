@@ -3,7 +3,7 @@ COE 352 Advanced Scientific Computation, Group 6: Arav Patel, Krushna Dash, Arha
 
 We split a time-by-feature order book matrix `M` into low-rank `L` and sparse `S` with Principal Component Pursuit, and compare it with classical PCA on controlled injected anomalies. Scores flag statistical anomalies only, not manipulation.
 
-**Status:** PCP validated on synthetic data; AAPL sample loaded, features built, spectra analyzed, PCA/Mahalanobis/PCP run on clean windows; spike and liquidity-withdrawal experiments run. Coherent-shift failure case not yet run.
+**Status:** PCP validated on synthetic data; AAPL sample loaded, features built, spectra analyzed, PCA/Mahalanobis/PCP run on clean windows; spike, liquidity-withdrawal, persistent-block, window-size, and natural-event studies run. Report and slides not yet written.
 
 ## Setup
 Python 3.12 with NumPy, Pandas, Matplotlib, threadpoolctl, and Jupyter.
