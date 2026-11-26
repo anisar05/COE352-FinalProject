@@ -27,6 +27,9 @@ Approved by Arav (Nov 26):
 - PCA subtracts each window's column mean; RPCA gets the calibration-standardized `M`. Include a Mahalanobis-style PCA score.
 - No detection delay (retrospective method sees future events); say why.
 
+Data split (set in Milestone 2 before viewing spectra, approved by Arav): calibration 10:00–10:30; evaluation windows of 300 events starting 11:00, 12:00, 13:00, 14:00, 15:00.
+PCA rank `k = 11` (median calibration-window k95); never retune on evaluation results. Primary comparison: window-fitted PCA vs window-fitted RPCA; calibration-fitted PCA is supplementary. Keep clean windows and corrupted copies separate; repeat injections across windows and seeds.
+
 - Proposal also lists qualitative case studies of natural high-score intervals. Tensor, DMD, online, deep learning: discussion or stretch only.
 
 ## Course alignment (textbook start pages)
