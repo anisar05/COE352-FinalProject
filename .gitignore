@@ -1,0 +1,22 @@
+# Local data and archives
+data/*
+!data/README_source.txt
+*.zip
+*.7z
+
+# Python and Jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+.DS_Store
+.claude/settings.local.json
+
+# Course reference materials (do not redistribute)
+352Final*
+COE*Proposal*
+COE352_ABET*
+COE352_HW6_Knowledge_Base*
+COE352_RPCA_Final_Project_Master_Brief*
+Topics_in_Advanced_Scientific_Computation*
+AravCOE352_HW*
