@@ -6,10 +6,10 @@ Last updated: Nov 26, 2026
 - Local identity: `Arav Patel <aravp4@utexas.edu>`; confirm the address is verified on the GitHub account (not checkable with current token scopes).
 - Auth verified: `gh` logged in as `aravp4`; repo-local helper `!gh auth git-credential`; Git resolves username `aravp4`. System helper `osxkeychain` runs first and currently also returns `aravp4`. `gh` lives in `/opt/anaconda3/bin`. Global config unchanged.
 - Only collaborator is `aravp4`; teammates not added; no teammate code exists in the repo.
-- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA".
+- Local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis".
 
 ## Stage
-Milestones 1 and 2 approved and committed (Nov 26). Milestone 3 next. Push not approved.
+Milestones 1 to 3 approved and committed. Milestone 4 in progress (Nov 26). Push not approved.
 
 ## Completed
 - Reviewed announcement, teams file, proposal, master brief (§1–13, 18–21), HW6 code cells (representative), textbook contents, p37, p60, p180; syllabus AI policy; knowledge-base headings and style notes.
@@ -34,6 +34,14 @@ Milestones 1 and 2 approved and committed (Nov 26). Milestone 3 next. Push not a
 - Centered windows: k95 9..12, stable rank 3.0..4.9, numerical rank (0.01*s1) 20. Shuffled reference: k95 16..18, stable rank 6.5..11.6.
 - Calibration (98 windows) centered k95: median 11, range 6..13.
 
+## Milestone 3 results (clean windows, no labels)
+- Variables: `cleanWindows`, `windowResiduals`, `calibrationResiduals`, `mahalanobisScores`, `LWindows`, `SWindows`, `uniformScores`. `eventScores(R)` returns `uniformScore,weightedScore,rowScore`.
+- Relative residual: window PCA 0.15..0.24, calibration PCA 0.30..0.40 (k=11 keeps 87.0% calibration energy).
+- Mahalanobis: condition 133, delta=1e-6*lambda1 effect <=2.7e-5, mean d^2 20.0 calibration, 12.4..22.3 evaluation.
+- PCP (rho 1.05): 136..162 iterations, gap 3.2e-4..9.0e-4, rank 10..11, density |S|>1e-3 65..71%, |S|>0.1 42..53%, all rows, ||S||/||M|| 0.37..0.62, about 0.05..0.07 s.
+- rho 1.01: gap <1e-4, S change <=0.21%, identical top 15. Dense S is not an optimization artifact.
+- Method agreement: top-15 overlap 0.6..3.8 (chance 0.75), rank correlation -0.07..0.40.
+
 ## Commands
 `jupyter nbconvert --to notebook --execute --inplace COE352_Final_Project.ipynb`
 
@@ -44,7 +52,7 @@ Anaconda Python 3.12.7, NumPy 1.26.4, Matplotlib 3.9.2; pandas, scikit-learn, th
 1. Repo setup. Done: identity and auth checked; no teammate code yet.
 2. PCP + synthetic. Done, passed (pending review). Pass: `softThreshold([-3,0,2],1)=[-2,0,1]`; `SVT(diag(3,1),1)=diag(2,0)`; `M=0` returns zeros; on T=200,d=30,r=2,p=0.02 residual below tol within maxIter, target L error below 1e-3; controls `STrue=0` and dense S reported.
 3. LOBSTER + features. Done, passed (pending review). Pass: equal row counts, 4D=20 raw and 6 message columns, no dummies, bid<ask, finite `T x d`, calibration before evaluation, spectrum/energy/stable rank on 3+ windows.
-4. PCA baselines (Nov 28). Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
+4. PCA baselines. Done, passed (pending review). Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
 5. Injections A, B (Nov 28). Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
 6. 2x2 comparison (Nov 28–29). Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
 7. Failure case C, lambda and window sensitivity, natural case study, Restart and Run All (Nov 29).
@@ -62,4 +70,5 @@ Approved Nov 26 (details in `AGENTS.md`): imbalance replaces level-1 bid distanc
 - Injections of size `z` must be sized against evaluation |z| below 3.
 
 ## Exact next task
-Milestone 3: PCA (window-centered, k=11 proposed; sensitivity 90/99%), Mahalanobis-style score, PCP on the five real windows with gap and iteration report. Then injections A and B.
+Milestone 4: injections A (isolated spikes in standardized features) and B (3..10 event liquidity withdrawal on raw top sizes, then `buildFeatures`) on copies of `cleanWindows`, with row labels, repeated over windows and seeds. Report average precision, precision@K, prevalence.
+Pending approval: injection grid, and a predeclared lambda sensitivity (0.5x, 1x, 2x) reported for all values, not selected from labels.

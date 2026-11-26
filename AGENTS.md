@@ -29,6 +29,7 @@ Approved by Arav (Nov 26):
 
 Data split (set in Milestone 2 before viewing spectra, approved by Arav): calibration 10:00–10:30; evaluation windows of 300 events starting 11:00, 12:00, 13:00, 14:00, 15:00.
 PCA rank `k = 11` (median calibration-window k95); never retune on evaluation results. Primary comparison: window-fitted PCA vs window-fitted RPCA; calibration-fitted PCA is supplementary. Keep clean windows and corrupted copies separate; repeat injections across windows and seeds.
+Injections (approved): standardized spikes +-2/4/8 on 1 or 2 features at about 2% of rows; liquidity withdrawal on raw sizes (50%/90%, 3 or 10 events) with features rebuilt and normalized by calibration statistics. precision@K uses K = number of injected rows (evaluation metric, not an alert threshold); report average precision with prevalence. Lambda multipliers 0.5/1/2 are all reported, never selected from results. Non-injected rows are not proven anomaly-free. Dense S on real data is a finding, not a bug.
 
 - Proposal also lists qualitative case studies of natural high-score intervals. Tensor, DMD, online, deep learning: discussion or stretch only.
 
