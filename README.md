@@ -3,7 +3,7 @@ COE 352 Advanced Scientific Computation, Group 6: Arav Patel, Krushna Dash, Arha
 
 We split a time-by-feature order book matrix `M` into low-rank `L` and sparse `S` with Principal Component Pursuit, and compare it with classical PCA on controlled injected anomalies. Scores flag statistical anomalies only, not manipulation.
 
-**Status:** planning. No code or results yet.
+**Status:** PCP solver and synthetic validation done. Real data not yet loaded.
 
 ## Setup
 Python 3.12 with NumPy, Matplotlib, and Jupyter.
@@ -18,4 +18,8 @@ Official LOBSTER samples: https://php.lobsterdata.com/info/DataSamples.php (form
 - `AGENTS.md`, `PROJECT_PROGRESS.md` — project rules and status
 
 ## Running
-Once the notebook exists: open it in Jupyter and use Restart and Run All.
+Open `COE352_Final_Project.ipynb` in Jupyter and use Restart and Run All, or:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace COE352_Final_Project.ipynb
+```

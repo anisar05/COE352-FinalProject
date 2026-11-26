@@ -34,7 +34,7 @@ Ch1 norms/projection (6); Ch2 SVD, norms (16); Ch3 Eckart–Young, energy, stabl
 PCP/IALM is **not** in the textbook. Cite Candès, Li, Ma, Wright (2011, arXiv 0912.3599) and Lin, Chen, Ma (2010, arXiv 1009.5055); verify bibliographic details before use.
 
 ## Defaults (change only with approval; log in PROJECT_PROGRESS.md)
-`lam = 1/sqrt(max(M.shape))`, `mu = 1.25/norm(M,2)`, `rho = 1.5`, `muMax = mu*1e7`, `maxIter = 500`, `tol = 1e-6` (relative primal residual), initial `S = 0`, `Y = 0`, `rng = np.random.default_rng(352)`, trial `windowSize = 300`.
+`lam = 1/sqrt(max(M.shape))`, `mu = 1.25/norm(M,2)`, `rho = 1.05` (changed from 1.5 on Nov 26 because 1.5 stopped early; approved by Arav), `muMax = mu*1e7`, `maxIter = 500`, `tol = 1e-6` (relative primal residual), initial `S = 0`, `Y = 0`, `rng = np.random.default_rng(352)`, trial `windowSize = 300`.
 
 ## Coding style (Arav's HW6)
 - Jupyter notebook, NumPy first, Matplotlib. `##` headings, `####` subsections, short `#### Discussion` (2–3 sentences, computed results only).
