@@ -1,141 +1,136 @@
 # PROJECT_PROGRESS.md
-Last updated: Nov 28, 2026
 
-## Git state
-- Root: `COE352_FinalProject_Group6/` inside the reference folder. Branch `main`; remote private and empty (nothing pushed).
-- Local identity: `Arav Patel <aravp4@utexas.edu>`; confirm the address is verified on the GitHub account (not checkable with current token scopes).
-- Auth verified: `gh` logged in as `aravp4`; repo-local helper `!gh auth git-credential`; Git resolves username `aravp4`. System helper `osxkeychain` runs first and currently also returns `aravp4`. `gh` lives in `/opt/anaconda3/bin`. Global config unchanged.
-- Only collaborator is `aravp4`; teammates not added; no teammate code exists in the repo.
-- Pre-review computational checkpoint: `905b1b2`, "Add randomized SVD benchmark and consolidate results". Arav approved the verified final corrections on Nov 28.
-- Earlier local commits (approved, not pushed): `9d9ecd5` "Set up project and document data sources", `0cc1f00` "Implement and validate robust PCA", `219a638` "Add order book feature preprocessing and spectrum analysis", `6c8234a` "Compare PCA, Mahalanobis, and RPCA scores on clean windows", `90cf67c` "Evaluate injected anomalies, weighted scoring, and lambda sensitivity", `261f080` "Add persistent-shift, window-size, and natural-event studies".
+Last updated November 28, 2026
 
-## Stage
-**Computational implementation and independent review are complete. The verified results are final.** Report and slide drafting are separate.
+## Project and repository state
 
-## Milestones
-| # | Content | Commit |
+**Robust PCA for Limit Order Book Anomaly Detection** is the COE 352 Group 6 project for Prof. Tan Bui-Thanh. Team members are Arav Patel, Krushna Dash, and Arhaan Nisar. The question is when principal component pursuit (PCP) separates controlled order-book anomalies better than PCA, and when its low-rank plus sparse model breaks down.
+
+The computational implementation is complete, independently verified, and **frozen**. The approved final computational commit is `3618929eea1fa01d1e8e9767806e0de87b0f98bd` (*Refine experimental comparisons and verify numerical results*). Local `main`, its upstream `origin/main`, and GitHub `main` were verified at that commit. The [GitHub repository](https://github.com/aravp4/COE352_FinalProject_Group6) is private. The frozen computational history consists of eight commits. All eight use Arav Patel <aravp4@utexas.edu> as author and committer. The tracked history was checked for raw data, course references, temporary files, credential patterns, and automated co-author trailers.
+
+The final archive is [COE352_FinalProject_Report_Materials.zip](../COE352_FinalProject_Report_Materials.zip) in the parent **COE 352 Final Project** folder. Its 22 files match the approved commit, including the executed notebook, README, progress notes as of that commit, all 17 figures, and both CSVs. Use this live file as the current handoff. Confirm Krushna and Arhaan can access the private repository or arrange access with Arav's approval. Local Git identity is verified. GitHub account verification of the commit email remains unconfirmed.
+
+| Milestone | Completed work | Commit |
 |---|---|---|
-| 0 | Setup, shared files | `9d9ecd5` |
-| 1 | PCP and synthetic validation | `0cc1f00` |
-| 2 | Duality gap, LOBSTER data, features, spectra | `219a638` |
-| 3 | PCA, Mahalanobis, PCP on clean windows | `6c8234a` |
-| 4 | Spikes, withdrawals, weighting, lambda | `90cf67c` |
-| 5 | Coherent block, window size, natural events, summary | `261f080` |
-| 6 | Randomized SVD benchmark, figures, consolidation | `905b1b2` |
+| 0 | Repository setup and data source notes | `9d9ecd5` |
+| 1 | NumPy PCP and synthetic validation | `0cc1f00` |
+| 2 | Objective certificates, LOBSTER features, and spectra | `219a638` |
+| 3 | Clean-window PCA, Mahalanobis, and PCP | `6c8234a` |
+| 4 | Spikes, withdrawals, weighting, and lambda sensitivity | `90cf67c` |
+| 5 | Coherent blocks, window-size study, and natural cases | `261f080` |
+| 6 | Standalone randomized SVD benchmark and consolidation | `905b1b2` |
+| 7 | Independent audit, reporting corrections, fresh execution, and final figures | `3618929` |
 
-## Completed
-Context review (announcement, teams file, proposal, master brief sections, HW6 code cells, relevant textbook pages, syllabus AI policy), milestones 0 to 6 above. The notebook is the source of truth; edit it directly (the scripts that first generated it are not in the repository).
+## Independent audit and approved corrections
 
-## Signatures
-`softThreshold(X,tau)`, `singularThreshold(X,tau)`, `runRPCA(M,lam=None,mu=None,rho=1.05,maxIter=500,tol=1e-6)` returns `L,S,errors,Y` (Y added for the gap); `pcpObjective(L,S,lam)`; `dualityGap(M,L,Y,lam)` returns `gap,primal,dual`; `buildFeatures(book)`; `rankMeasures(A)` returns `s,cumulativeEnergy,k90,k95,k99,stableRank,numericalRank`; `buildSynthetic(T,d,r,p,spikeSize,rng)` returns `LTrue,STrue`.
+- **PCP.** Verified the nuclear-norm plus entrywise L1 objective under `L + S = M`, singular value soft thresholding at `1/mu`, entrywise soft thresholding at `lambda/mu`, the L-then-S update, multiplier update, and capped penalty schedule. The default penalty is `lambda = 1/sqrt(max(M.shape))`, with `rho = 1.05` and relative reconstruction residual tolerance `1e-6`. The solver and its parameters were retained. Status now means **met reconstruction residual tolerance**. A feasible primal objective and feasible dual lower bound measure objective accuracy separately. The new diagonal example makes the distinction concrete.
+- **Data and split.** Both local LOBSTER input checksums matched. All 301,586 checkable message-to-book transitions agreed for the 301,587 AAPL rows. Repeated timestamps stayed in file order and no rows were removed. Verified the factor of 10,000 for stored prices and the 20 features across five levels. These use distances from the midpoint in basis points and `log1p` sizes, with top-level imbalance replacing the duplicate bid distance. The 10:00–10:30 calibration interval supplies normalization statistics and calibration model fits. Five nonoverlapping evaluation windows start at 11:00 through 15:00 on the hour. No calibration/evaluation leakage was found, including in the 600-event sensitivity runs.
+- **PCA and Mahalanobis.** Verified window centering, best rank-k reconstruction, and projection using the calibration PCA basis. The primary PCA rank is now derived from the rounded median centered 95%-energy rank of the calibration windows. It remains 11. The covariance-solve check reproduced calibration-ridged Mahalanobis distances. The primary comparison uses each method's row 2-norm after its own transformation, including Mahalanobis's whitened row norm. The paired uniform-versus-weighted comparison stays within each method.
+- **Injections.** Each method received the same corrupted input within an experiment. The primary study used five 300-event windows and three paired seeds per setting, yielding 270 spike and 180 withdrawal cases. Selected levels were 1, 3, and 5. Spikes perturb one or two standardized features at magnitudes 2, 4, or 8 and mark six rows. Withdrawals reduce displayed sizes by 50% or 90% and rebuild the features with the fixed calibration statistics. All 180 withdrawal row masks matched the changed rows. The two 3-event intervals and single 10-event interval are summarized separately. Coherent and random-sign blocks share support and magnitude in the size features.
+- **Scoring.** Average precision (AP) is the precision-weighted sum of recall increments across score thresholds. Precision@K measures precision among the top K rows, where K is the number of injected rows. Verified score grouping for AP and random tie ordering at the precision@K cutoff with 1,215 exhaustive small ranking cases. Prevalence is constant-score AP and expected random precision@K. Expected random AP is higher for these finite windows and is computed separately using the matching window length and K. Paired clean AP uses the same labels on the unmodified window.
+- **Randomized SVD and reproducibility.** Verified the Chapter 12 Gaussian sketch, QR, projected SVD, and rank truncation. The final fresh run used checksum-verified inputs in a temporary directory and executed all 46 code cells in 227 seconds with zero errors. It generated 17 PNGs and two CSVs. Seven unaffected PNGs matched the prior checkpoint byte for byte. Unaffected reported metrics and the benchmark's non-timing columns matched. The first corrected replay exposed a lambda-table indexing error. The reporting cell was fixed before the successful fresh run.
+- **Reporting and environment.** Clarified the window-size and fixed-lambda interpretation, corrected the statement of Theorem 5.5.1, recorded exact dependencies, and generated `spikeDetection.png`, `withdrawalDetection.png`, and `coherentDetection.png` as standalone panels. [README.md](README.md) contains the pinned setup. The tested kernel was Anaconda `python3` on macOS with Python 3.12.2, NumPy 1.26.4, Pandas 2.2.2, Matplotlib 3.9.2, threadpoolctl 3.5.0, Jupyter 1.0.0, nbconvert 7.16.4, ipykernel 6.28.0, IPython 8.27.0, and matplotlib-inline 0.1.6.
 
-## Milestone 1 results (seed 352, T=200, d=30, spikes +-5, unit-std LTrue)
-- Easy case r=2, p=0.02: 21 iterations, L error 4.93e-7, S error 3.58e-7, rank 2, support precision/recall 1.
-- rho study (r=5, p=0.005): L error 3.55e-2 (rho 1.5), 9.08e-3 (1.2), 2.30e-3 (1.05), 1.61e-3 (1.01). r=10: rank 17 at rho 1.5, 10 at 1.05.
-- Sweep, 3 trials, median L error: r=2 about 1e-6 (one 5% trial 8.98e-3); r=5 2.3e-4 to 6.4e-2; r=10 5.3e-2 to 0.19. All met reconstruction residual tolerance.
-- All 22 of 36 trials with L error above 1e-3 had negative objective gap: PCP at this lambda prefers a pair other than the truth.
-- Controls: p=0 gives S=0; p=0.30 L error 0.130; r=20 L error 0.467.
-- Recall is 1 but support precision is low at high rank (threshold 1e-3 on S).
+**Superseded reporting.** The old mixed comparison gave standard RPCA uniform-score spike AP of about 0.20/0.83/1.00 at magnitudes 2/4/8 alongside Mahalanobis row AP. Use the row results below. Replace “Mahalanobis best or tied in 8 of 11” with **8 of 13** after splitting withdrawal designs. Replace pooled withdrawal prevalence 0.027 with the design-specific prevalence and chance AP below. Earlier counts of “converged” runs establish residual tolerance only. Drop claims that window length has an isolated causal effect.
 
-- Duality gap (rho 1.5 / 1.05 / 1.01): 1.4e-2..7.6e-2 / 2.2e-4..5.2e-3 / 3.0e-5..3.7e-4. rho 1.05 costs about 4-6x the time of 1.5. Largest sweep gap 6.1e-3.
+## Final verified results
 
-## Milestone 2 results (AAPL 2012-06-21, 5 levels)
-- 301587 x 6 messages, 301587 x 20 book; no missing/dummy/crossed/misordered rows, no halts, 0 rows removed; 301586/301586 book changes match messages. 14194 repeated time stamps (file order kept).
-- Calibration 29698 events, no zero-variance features. Eval window column means up to 0.69..1.52 calibration std (non-stationarity); windows last 20..40 s; max |z| 2.95.
-- Centered windows: k95 9..12, stable rank 3.0..4.9, numerical rank (0.01*s1) 20. Shuffled reference: k95 16..18, stable rank 6.5..11.6.
-- Calibration (98 windows) centered k95: median 11, range 6..13.
+### Recovery, spectra, and clean windows
 
-## Milestone 3 results (clean windows, no labels)
-- Variables: `cleanWindows`, `windowResiduals`, `calibrationResiduals`, `mahalanobisScores`, `LWindows`, `SWindows`, `cleanRowScores`. `eventScores(R)` returns `uniformScore,weightedScore,rowScore`.
-- Relative residual: window PCA 0.15..0.24, calibration PCA 0.30..0.40 (k=11 keeps 87.0% calibration energy).
-- Mahalanobis: condition 133, delta=1e-6*lambda1 effect <=2.7e-5, mean d^2 20.0 calibration, 12.4..22.3 evaluation.
-- PCP (rho 1.05): 136..162 iterations, gap 3.2e-4..9.0e-4, rank 10..11, density |S|>1e-3 65..71%, |S|>0.1 42..53%, all rows, ||S||/||M|| 0.37..0.62, about 0.05..0.07 s.
-- rho 1.01: gap <1e-4, S change <=0.21%, identical top 15. The tighter runs still return dense S.
-- Method agreement uses row scores for all four methods. Across different methods, mean top-15 overlap ranges from 1.0 to 4.4 (random overlap 0.75) and mean rank correlation from −0.066 to 0.405. The weighting analysis keeps the within-method uniform/weighted overlap.
+- **Synthetic recovery.** The 200×30 rank-2 case with 2% sparse corruption recovered L and S with relative errors **4.93e-7** and **3.58e-7** in 21 iterations. Support precision and recall were both 1. In the 36-run sweep, median L error was about 1e-6 at rank 2, 2.3e-4 to 6.4e-2 at rank 5, and 0.0535 to 0.191 at rank 10. In all 22 cases with L error above 1e-3, a feasible split had a lower PCP objective than the known true split. The 30% corruption and rank-20 controls gave L errors of 0.130 and 0.467. These are empirical recovery limits, distinct from feasibility and optimization accuracy.
+- **Residual and objective accuracy.** All **3,090** anomaly-study PCP solves met the relative reconstruction residual tolerance. The largest relative duality gap was **0.3833%**. For `diag(1,0)`, the residual reaches zero in two iterations, with feasible objective 0.8660 and certified optimum 0.7071, a relative gap of **18.35%**. On the five clean windows, default gaps were 3.2e-4 to 9.0e-4. Reducing `rho` to 1.01 brought these below 1e-4, changed S by at most 0.213%, and preserved all top-15 lists.
+- **Real-data spectrum.** Centered evaluation windows require **9–12 of 20 modes** for 95% energy and have stable rank **3.0–4.9**. The shuffled reference requires 16–18 modes and has stable rank 6.5–11.6. All centered windows have numerical rank 20 using a cutoff of 1% of the leading singular value. The 98 calibration subwindows give a median 95%-energy rank of **11**. Those 11 modes retain 87.0% of the energy of the full calibration matrix. Separate window and full-calibration energy statements in the report.
+- **Clean-window decompositions.** Window PCA relative residuals are 0.15–0.24 and calibration PCA residuals are 0.30–0.40. At standard lambda, PCP recovers L of rank **10–11**, and **65–71%** of entries of S exceed 1e-3 in absolute value. Every row has a nonzero sparse score at that cutoff. Dense S persists in the tighter solves. On these windows, sparsity is a weak model for ordinary book variation.
 
-## Milestone 4 results (450 corrupted copies, 5 windows x 3 seeds, one trading day)
-- Signatures: `injectSpikes(M,magnitude,numFeatures,level,rng)` returns `MCorrupt,featureMask`; `injectWithdrawal(windowBook,cutFraction,duration,level,rng)` returns `MCorrupt,bookCorrupt,rowMask`; `rankingMetrics(score,rowMask)` returns `AP,precisionK` (tie-aware; matches scikit-learn AP to 1e-16 on 2000 tied cases); `scoreMethods(M)` returns `allScores,diagnostics,residuals`. Tables: `experiments`, `results`, `pcpResults`, `keptResults`.
-- Seeds: `default_rng([352,window,seed,0])` spikes, `[352,window,seed,1,duration]` withdrawals.
-- Runtime 67 s; 1350 PCP runs all met reconstruction residual tolerance. Max relative duality gap 1.5e-3.
-- Prevalence 0.020 (K=6) or 0.0333 (K=10). This is constant-score AP and expected random precision@K. Matched expected random AP is 0.0373 or 0.0504.
-- Spikes, median row-score AP at magnitudes 2/4/8: no decomposition 0.121/0.807/1.000, window PCA 0.708/0.774/0.560, calibration PCA 0.315/0.854/1.000, RPCA 0.5x 0.121/0.852/1.000, RPCA 1x 0.353/1.000/1.000, RPCA 2x 0.717/1.000/1.000, Mahalanobis 0.807/1.000/1.000.
-- Withdrawals are split by 50%/90% cut and by interval design. The best median AP over methods at 50% is 0.0419 for two 3-event intervals and 0.0556 for one 10-event interval. At 90% the maxima are 0.0719 and 0.0831. All 28 cut-by-design-by-method medians are zero for precision@K. Some 90% cases show AP lift over both the matched random reference and the paired clean ranking. Median standardized row change is 0.54/1.75 for 50%/90% cuts.
-- Window PCA absorbs spikes (surviving fraction 0.47 at size 2, 0.09 at size 8); RPCA 1x keeps >=0.95.
-- Weighted minus uniform (RPCA 1x, spikes, mean AP): L1 +0.076, L3 -0.102, L5 -0.477; same pattern without decomposition (+0.150, L5 -0.365).
-- Lambda .5x/1x/2x: median rank 1/11/20, density .94/.69/.065, pooled spike row-score AP 0.852/1.000/1.000. At 2x L is full rank (not a low-rank separation). None selected.
+### Detection and sensitivity
 
-## Milestone 5 results (medians over 5 windows x 3 seeds, one day, not independent)
-- Signatures: `injectBlock(M,magnitude,duration,pattern,start,rng)` (duration <=100) returns `MCorrupt,featureMask`; `scoreMethods(M,rank=pcaRank,baseLam=1/sqrt(windowSize),multipliers)` returns `allScores,diagnostics,residuals`; injection functions gained optional `numRows`, `numIntervals` (defaults unchanged; M4 outputs verified identical); `addSummary(factor,setting,table,intervalDesign)`. Tables: `blockResults`, `blockDiagnostics`, `sizeResults`, `sizeDiagnostics`, `summary`, `chosen`.
-- Seeds: `[352,window,seed,2..3]` blocks, `[352,window,seed,4..6,T]` window study.
-- Coherent block (10 size features), size 4, duration 20/50/100 (prevalence .067/.167/.333), row-norm AP: RPCA 1x 1.00/0.74/0.59; 2x 0.17/0.25/0.38; window PCA <=0.29; none, calibration PCA, Mahalanobis, RPCA .5x 1.00. Share left in S (1x) .74/.18/.14; random-sign control .96 and AP 1.00; median rank 11.
-- Window size 150/300/600: calibration ranks 10/11/12. Coherent (1/6 of window) RPCA standard lambda .22/.74/.55 (rank 11); fixed 1/sqrt(300) 1.00/.74/.33 (rank 4/11/20). Spike 2: Mahalanobis .92/.85/.84; window PCA .81/.82/.78; calibration .48/.53/.71; RPCA std .50/.44/.37; none .44/.27/.14. Withdrawals <=.09. Expected random AP for 3/6/12 spike or withdrawal rows: 0.0502/0.0373/0.0298. At 300 events standard and fixed lambda coincide. The two curves show lambda sensitivity at each fixed size. Across sizes the observations, injection locations, and positive counts also change.
-- Natural events (clean peaks): window 3 row 161680 (3-share bid, spread .17 to .01, executed next message); window 5 row 234722 (1-share best ask, spread .06 vs median .11); window 2 row 126640 (306 shares at best ask executed in 3 ms, spread .05 to .14). No claim of intent.
-- Mahalanobis has the highest or tied unrounded median AP in 8 of 13 descriptive summary settings. The other settings are the four cut-by-design withdrawal settings and level-5 magnitude-2 spikes.
-- Runtime about 25 s blocks, 73 s window study; All runs met reconstruction residual tolerance. Max relative duality gap 3.8e-3. Full notebook about 4 minutes.
+Median **row-score AP**, pooling feature counts and tested depths within each spike magnitude:
 
-## Limitations
-One ticker and day; correlated windows; feature-space injections are not exchange simulations; block pattern is a single fixed sign pattern on size features; window study confounds length with effective lambda, content, and positive count; no labels for natural events.
+| Spike magnitude | No decomposition | Window PCA | Calibration PCA | Mahalanobis | RPCA 0.5× | RPCA 1× | RPCA 2× |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 0.121 | 0.708 | 0.315 | **0.807** | 0.121 | 0.353 | 0.717 |
+| 4 | 0.807 | 0.774 | 0.854 | **1.000** | 0.852 | **1.000** | **1.000** |
+| 8 | **1.000** | 0.560 | **1.000** | **1.000** | **1.000** | **1.000** | **1.000** |
 
-## Randomized SVD benchmark (p=5, q=0, 1 thread, 200 timed runs, 50 sketches)
-- `randomizedSVD(A,k,p,rng)` returns `U,s,VT`; table `benchmarkResults`, saved to `figures/randomizedSVDTable.csv`.
-- Windows 300x20 and calibration 29698x20. Fresh speedups for k=5/10/15 were 1.65–1.89 / 1.14–1.22 / 0.85–0.88. Median errors were 9–13% and 9–24% above exact at k=5 and 10, and matched exact at k=15. Timings vary by run and machine.
-- Not integrated into PCP (PCP rank 10..11; thresholding needs all values above 1/mu). Power iterations not tested.
+Window PCA's residual retains 0.47 of magnitude-2 spikes and 0.09 of magnitude-8 spikes on the injected entries. Standard RPCA retains at least 0.95. This explains the large-spike failure of window-fitted PCA in this experiment. Mahalanobis is highest or tied in **8 of 13** descriptive summary settings. Its exceptions are all four withdrawal settings and magnitude-2 level-5 spikes, where RPCA 2× scores 0.686 versus 0.654 for Mahalanobis.
 
+| Withdrawal design | Prevalence | Expected random AP | Best median AP, 50% cut | Best median AP, 90% cut |
+|---|---:|---:|---|---|
+| Two 3-event intervals | 0.0200 | 0.0373 | 0.0419 (window PCA) | 0.0719 (RPCA 0.5×) |
+| One 10-event interval | 0.0333 | 0.0504 | 0.0556 (window PCA) | 0.0831 (RPCA 1×) |
 
-## Independent review and verification
-- The independent replay of `905b1b2` and checks supported the underlying PCP implementation and frozen experiments. Corrected the headline row-score comparisons, withdrawal design pooling, random AP references, and solver status labels.
-- The diagonal example `diag(1,0)` reaches zero residual in two iterations but returns a feasible objective of 0.8660 against a certified optimum of 0.7071, a relative gap of 18.35%. The tested studies had much tighter certificates. The residual-only stopping rule gives no objective-accuracy guarantee on arbitrary inputs.
-- Verified the PCP and IALM papers and textbook references, including Theorem 5.5.1 (the spectral-norm perturbation bound holds for arbitrary additive noise), Theorem 14.3.1 (SVT), and §§12.3 and 12.6 (randomized SVD). Cite Candès et al. for PCP identifiability and §14.4 for related incoherence.
-- Fresh `nbconvert` replay in a temporary directory with both checksum-verified inputs completed in 227 s. All 46 code cells ran in order with zero errors. The run generated 17 PNGs and two CSVs.
-- Seven unaffected figures match the prior checkpoint byte for byte. Unaffected synthetic, alignment, decomposition, weighting, persistent-block and window-size numerical outputs match. Randomized SVD non-timing columns also match. The regenerated timings are stored with the fresh outputs.
-- All 3,090 PCP runs in the three anomaly studies met reconstruction residual tolerance. The largest relative duality gap was 0.00383277 (0.3833%). The 26 summary rows and matched withdrawal medians were checked against the independent replay.
-- No absolute input paths or additional notebook dependencies. The primary PCA rank is derived from the calibration median and remains 11.
+Some 90% cuts raised AP above chance and paired clean scores. **Median precision@K was zero in all 28 primary withdrawal cut-by-design-by-method comparisons.** The median feature change per injected row was 0.54 and 1.75 standardized units for 50% and 90% cuts, respectively. At a 90% cut, standard RPCA AP is 0.0586 for the short intervals and 0.0831 for the long interval, while Mahalanobis AP is 0.0611 and 0.0444.
 
-## Report materials (`figures/`)
-- Method and validation: syntheticRecovery, penaltyGrowth, syntheticSweep
-- Data and low-rank structure: tradingDay, singularSpectrum, cleanDecomposition
-- Standalone detection panels: `spikeDetection.png`, `withdrawalDetection.png`, `coherentDetection.png`.
-- Supporting comparisons: `detectionMagnitude.png`, `weightingByLevel.png`, `coherentBlock.png`, `windowSize.png`, `lambdaSensitivity.png`, `factorSummary.png`.
-- `summaryTable.csv` has 13 row-score AP settings and 13 precision@K settings with prevalence and matched expected random AP.
-- Interpretation: naturalEvents. Extension: randomizedSVD, randomizedSVDTable.csv
+- **Depth weighting.** For standard RPCA, top-of-book weighting changes mean spike AP by **+0.076, −0.102, and −0.477** at levels 1, 3, and 5 compared with uniform weighting. The no-decomposition control also benefits at level 1 and loses performance at level 5. This is a trade-off in the scoring rule.
+- **Lambda.** Across the prespecified 0.5×/1×/2× values, median L rank goes **1/11/20** and median S density goes **0.943/0.692/0.065**. Pooled spike row AP is 0.852/1.000/1.000. At 2×, L is full rank. A higher penalty can improve spike ranking while degrading the intended decomposition or a different anomaly family. The notebook reports all three settings.
+- **Coherent versus random signs.** A magnitude-4 coherent block shifts ten size features together and has rank one. At durations 20/50/100, standard RPCA AP goes **1.00/0.74/0.59** and the retained change in S falls from about 0.74 to 0.14. With matched random signs, AP is 1.00 and S retains about 0.96 of the change. The no-decomposition control and Mahalanobis score 1.00 on all three coherent durations. This supports the identifiability explanation that some changes fit both the low-rank and sparse descriptions.
+- **Window size.** At 150/300/600 events, calibration PCA ranks are **10/11/12**. Coherent-block AP is **0.22/0.74/0.55** with standard lambda and **1.00/0.74/0.33** with lambda held at `1/sqrt(300)`. The penalties coincide at 300. Within-size contrasts show lambda sensitivity. Across sizes, book observations, injection locations, and positive counts also change. At 2% prevalence the matched random AP is **0.0502/0.0373/0.0298**. Magnitude-2 spike Mahalanobis AP is 0.92/0.85/0.84. In this sensitivity study, withdrawal median AP stays at or below 0.09 and median precision@K at or below 0.08.
+- **Natural events.** The Mahalanobis example is a three-share bid that narrowed the spread from $0.17 to $0.01 and was executed on the next message. The RPCA example has a one-share best ask and a $0.06 spread against a $0.11 window median. The window PCA peak occurs just after 306 shares executed at the best ask within 3 ms and the spread widened from $0.05 to $0.14. Use these unlabeled intervals as descriptive examples of unusual statistical patterns.
+- **Randomized SVD.** One BLAS thread, 200 timings, 50 error sketches, oversampling 5, and no power iterations. At target ranks **5/10/15**, the benchmark CSV gives speedups of **1.65–1.89× / 1.14–1.21× / 0.85–0.88×**. Use the CSV for timing ranges. The notebook prose lists 1.22× for the rank-10 maximum, which is 1.21494× in the CSV. Median approximation errors were 9–13% and 9–24% above the optimal rank-k truncation for ranks 5 and 10, and matched at 15 when the sketch spanned all 20 features. Exact SVT stays in PCP because it has to retain every singular value above the iteration threshold. These timings are specific to the tested matrices and machine.
 
+**Limits on interpretation.** The study uses one AAPL trading day. Windows and seeds are dependent, and the 13 settings are descriptive comparisons. Controlled standardized-feature and size edits do not simulate exchange behavior. Recovery depends on the arrangement of the disturbance as well as its size and support. Window-fitted methods use the whole window, so the study provides retrospective rankings and no online detection delay.
 
-## Checks carried forward
-Use row scores in cross-method comparisons and paired uniform/weighted scores for depth weighting. Keep the two withdrawal designs separate. Compare AP against the matching random-rank expectation. Report residual tolerance and relative duality gap separately. Natural cases are unlabeled and the window-size study is descriptive.
+## Figure and table index
 
-## Commands
-`jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=1500 COE352_Final_Project.ipynb` (about 5 minutes)
+The strongest figures for the team's empirical contributions are **spikeDetection**, **coherentDetection**, **weightingByLevel**, and **withdrawalDetection**. Use **singularSpectrum** to establish the real-data setting and **summaryTable** for exact report numbers. Artifact paths are relative to the repository.
 
-## Environment
-Notebook kernel (Anaconda `python3`): Python 3.12.2, NumPy 1.26.4, Pandas 2.2.2, Matplotlib 3.9.2, threadpoolctl 3.5.0, Jupyter 1.0.0, nbconvert 7.16.4, ipykernel 6.28.0, IPython 8.27.0, matplotlib-inline 0.1.6.
+| File | Evidence and supported conclusion | Best use |
+|---|---|---|
+| [syntheticRecovery.png](figures/syntheticRecovery.png) | Known rank-2 L and sparse S are nearly recovered in the easy case. | Main report |
+| [penaltyGrowth.png](figures/penaltyGrowth.png) | Penalty growth changes the accuracy and runtime trade-off. | Backup |
+| [syntheticSweep.png](figures/syntheticSweep.png) | Recovery degrades with rank and corruption in the tested sweep. | Main report |
+| [tradingDay.png](figures/tradingDay.png) | Intraday context and the chronological calibration/evaluation split. | Backup |
+| [singularSpectrum.png](figures/singularSpectrum.png) | Centered spectra and energy versus shuffling show moderate structure. | Report and presentation |
+| [cleanDecomposition.png](figures/cleanDecomposition.png) | Visual comparison of M, L, S, and PCA residual. S is dense on a clean window. | Main report |
+| [detectionMagnitude.png](figures/detectionMagnitude.png) | Full row-score comparison with matched chance lines for spikes and both withdrawal designs. | Main report |
+| [spikeDetection.png](figures/spikeDetection.png) | Small-spike Mahalanobis lead and large-spike window-PCA absorption. | Main presentation |
+| [withdrawalDetection.png](figures/withdrawalDetection.png) | Cut and interval design affect AP, with consistently weak withdrawal ranking. | Report and presentation |
+| [weightingByLevel.png](figures/weightingByLevel.png) | Paired AP gains at the top of book come with losses at deeper levels. | Report and presentation |
+| [lambdaSensitivity.png](figures/lambdaSensitivity.png) | Rank and density move in opposite directions, and AP depends on anomaly type. | Main report |
+| [coherentBlock.png](figures/coherentBlock.png) | Full magnitude/duration comparison of detection and retained disturbance. | Main report |
+| [coherentDetection.png](figures/coherentDetection.png) | Matched magnitude-4 contrast isolates the effect of sign coherence in this design. | Main presentation |
+| [windowSize.png](figures/windowSize.png) | Standard and fixed-lambda curves show sensitivity within sizes. | Backup |
+| [naturalEvents.png](figures/naturalEvents.png) | Three unlabeled high-score book intervals with economic context. | Backup |
+| [factorSummary.png](figures/factorSummary.png) | Dense overview of detection and decomposition sensitivity across factors. | Backup |
+| [randomizedSVD.png](figures/randomizedSVD.png) | Approximation error versus speed on the tested matrices. | Backup |
+| [summaryTable.csv](figures/summaryTable.csv) | Thirteen settings each for AP and precision@K, with prevalence and matched random AP. | Main report source table |
+| [randomizedSVDTable.csv](figures/randomizedSVDTable.csv) | Eighteen matrix/rank benchmark rows with timings and errors. | Backup source table |
 
-## Plan and acceptance tests
-1. Repo setup. Done: identity and auth checked; no teammate code yet.
-2. PCP + synthetic. Done, passed. Pass: `softThreshold([-3,0,2],1)=[-2,0,1]`; `SVT(diag(3,1),1)=diag(2,0)`; `M=0` returns zeros; on T=200,d=30,r=2,p=0.02 residual below tol within maxIter, target L error below 1e-3; controls `STrue=0` and dense S reported.
-3. LOBSTER + features. Done, passed. Pass: equal row counts, 4D=20 raw and 6 message columns, no dummies, bid<ask, finite `T x d`, calibration before evaluation, spectrum/energy/stable rank on 3+ windows.
-4. PCA baselines. Done, passed. Pass: `||M-Mk||_F` equals tail singular-value norm and never increases with k.
-5. Injections A, B. Done, passed. Pass: labels length T, unlabeled rows unchanged, sizes nonnegative, same arrays for all methods.
-6. 2x2 comparison. Done. Pass: AP=1 on a perfect hand ranking; AP, precision@K, prevalence, 3+ seeds.
-7. Failure case C, lambda and window sensitivity, natural case study, clean full execution. Done.
-8. Randomized SVD benchmark. Done.
+## Course requirements and presentation guidance
 
-## Decisions
-Approved Nov 26 (details in `AGENTS.md`): imbalance replaces level-1 bid distance; row score for primary comparisons and within-method uniform versus weighted scores; PCA window centering; `Y=0`; Mahalanobis score; no detection delay.
+- **Confirmed course materials.** The report is limited to six pages excluding figures and references. Group 6 presents December 7 for at most 15 minutes, with all three members speaking. The rubric weights problem and significance 10%, state of the art 20%, group contributions 50%, and results and interpretation 20%. Include future work. The announcement weights the project grade 90% presentation and 10% report and states submission at 4 p.m. on the last class day.
+- **Canvas to verify.** Confirm the exact due date, current submission instructions, and any acknowledgment requirement. The syllabus policy reviewed November 26 requires students to understand, verify, and explain their work. No disclosure statement was identified there. Follow any applicable course acknowledgment requirement. The team's internal target remains Sunday night, November 29.
+- **Proposal alignment.** Present the work as a reproduction of PCP and an empirical application to limit order books. The contributions are the controlled comparisons, measured breakdowns of separation and scoring, and a reproducible analysis. Cover related approaches briefly in the state of the art. Explain why the final study uses AP and precision@K, provides retrospective scores, and benchmarks randomized SVD separately. Natural cases are qualitative. Potential extensions belong in future work.
+- **Mathematical level.** Use Chapter 2 for SVD and norms, Chapter 3 for Eckart–Young, retained energy and ranks, Chapter 5 for centered PCA and covariance, Chapter 12 for the randomized range finder, and Chapter 14 for nuclear-norm shrinkage and the related incoherence discussion. Theorem 5.5.1 gives a spectral error bound of `2 ||N||₂` for arbitrary additive noise when the target rank is at least the rank of the true signal. A large sparse spike can have a large spectral norm.
+- **Explanations the team should be able to give.** Mahalanobis measures a row after scaling its covariance directions. PCP minimizes a low-rank penalty plus a sparse penalty. IALM alternates thresholding and a multiplier update to enforce reconstruction. The duality gap compares a feasible objective with a certified lower bound. AP describes a ranking across all score thresholds. Identifiability asks whether the same observed matrix supports distinguishable low-rank and sparse explanations. Cite the original papers for PCP and IALM and use the course notes for the supporting linear algebra. [Candès et al.](https://doi.org/10.1145/1970392.1970395) · [Lin, Chen, and Ma](https://arxiv.org/abs/1009.5055)
 
-## Open issues and limitations
-- One stock and one day; windows and seeds are correlated; no significance claims.
-- Injections are feature-space or size edits, not exchange simulations; block experiment uses one fixed sign pattern on size features.
-- Window study confounds length with effective lambda, window content, and positive count.
-- PCP S is dense on real data at the default lambda; larger lambda gives full-rank L.
-- Withdrawal ranking remains weak. Primary-study median precision@K is zero, and some 90% cuts show AP lift.
-- d=20 is skinny; recovery theory is weak and randomized SVD has little to gain.
-- No detection delay (retrospective). Natural events are unlabeled.
-- HW5 notebook not available; `randomizedSVD` follows textbook 12.3 and the knowledge base, not verified against Arav's HW5 code.
-- Confirm `aravp4@utexas.edu` is verified on GitHub before pushing; collaborators to be added.
-- Confirm report due date on Canvas; Group 6 presents Dec 7.
-- Syllabus AI policy (checked Nov 26) requires students to understand, verify, and explain submitted work. Check Canvas for any acknowledgment requirement before report submission.
-- LOBSTER data and course materials are not redistributed in the repository.
-- Several decisions logged above were added during execution; team should be able to explain them.
+## Next task for Claude Code
 
-## Exact next task
-Report and slide drafting follow separately using the verified notebook and figures. Push requires separate authorization.
+1. Read [AGENTS.md](AGENTS.md) and this handoff, then inspect the [executed notebook](COE352_Final_Project.ipynb) and the selected figures and CSVs at the final commit.
+2. Review `../COE 352 Proposal (1).pdf` and `../352FinalProject_announcement.png`. Use `../352Final_Project_Teams_and_Proposals.md` for the six-page limit and confirm current Canvas details with Arav.
+3. Propose a report structure, presentation narrative, figure selection, and three-speaker division for Arav's approval. Build around the small-spike comparison, coherent-block failure, weak withdrawal detection, and depth-weighting trade-off.
+4. Wait for approval before drafting. Keep the notebook, algorithms, datasets, experiments, figures, and final numerical results frozen. Any documentation commit, push, or collaborator invitation requires Arav's authorization.
+
+## Report and presentation drafts (November 28, 2026)
+
+Arav approved the outline, thesis, priorities, and the coherent-block derivation. Computation stays frozen at `3618929`. Drafts are uncommitted and must not be committed or pushed without approval.
+
+- `report/COE352_Group6_Report.tex` (figures read from `../figures/`), `report/pagecheck.tex` (no figures, for the six-page limit), `report/REQUIREMENTS_CHECKLIST.md`. Compiled with Tectonic (conda env `coe352tex`); 6 body pages without figures. Review ZIP: `../COE352_Report_and_Presentation_Drafts.zip`.
+- `slides/COE352_Group6_Presentation.pptx` (editable, 15 main slides, 13:35 planned, 12 backups, speaker notes) and `..._preview.pdf` (PowerPoint export).
+- Individual contributions pending confirmation by all members; speakers tentative.
+- Next: Arav review, team contributions, Canvas checks.
+
+## Final report and presentation review (November 28, 2026)
+
+Arav approved the audit corrections. The revised report has six body pages including all four tables, four figure pages, and one bibliography page. The revised deck has 15 main slides, one untimed divider, and 12 backup slides. Its LibreOffice PDF export and all 28 synchronized speaker notes were checked. The 13:35 budget and three speaking assignments are tentative.
+
+The numerical tables match the frozen computation, and the notebook, figures, and raw input checksums are unchanged. The final-review ZIP is `../COE352_Report_and_Presentation_Final_Review.zip`. Arav approved this package for commit and push to private `main` for group review.
+
+### Remaining submission tasks
+
+- [ ] Confirm individual contributions with all three members before filling the report placeholder.
+- [ ] Confirm the exact Canvas deadline, submission formats, page-count instructions, and any applicable academic acknowledgment.
+- [ ] Confirm speaking assignments with the group.
+- [ ] Complete mathematical preparation so each member can explain their sections and answer questions about assumptions, metrics, and limitations.
+- [ ] Conduct a timed group rehearsal with handovers, slide changes, and figure explanations.
+- [ ] Make any final submission-specific corrections after group and Canvas review.
