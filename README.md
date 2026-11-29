@@ -3,13 +3,15 @@ COE 352 Advanced Scientific Computation, Fall 2026. Group 6: Arav Patel, Krushna
 
 We split a time-by-feature order book matrix `M` into a low-rank part `L` and a sparse part `S` with Principal Component Pursuit (implemented in NumPy), and compare it with PCA and Mahalanobis scoring on controlled injected anomalies. Scores flag statistical anomalies only. They do not establish manipulation or intent.
 
-**Status:** computational work complete, under review. Report and slides not yet written.
+**Status:** computational work and independent review are complete. The verified notebook and results are final.
 
 ## Setup
-Tested with Python 3.12.2, NumPy 1.26.4, Pandas 2.2.2, Matplotlib 3.9.2, threadpoolctl 3.5.0, and Jupyter.
+Tested on macOS with Anaconda Python 3.12.2 and the `python3` kernel (Python 3, ipykernel). Install the tested packages in a Python 3.12.2 environment and select that environment's kernel.
 
 ```bash
-pip install numpy pandas matplotlib threadpoolctl jupyter
+python -m pip install numpy==1.26.4 pandas==2.2.2 matplotlib==3.9.2 threadpoolctl==3.5.0 \
+  jupyter==1.0.0 nbconvert==7.16.4 ipykernel==6.28.0 ipython==8.27.0 matplotlib-inline==0.1.6
+python -m ipykernel install --sys-prefix --name python3 --display-name "Python 3 (ipykernel)"
 ```
 
 ## Data
@@ -30,7 +32,7 @@ File names, dimensions, and checksums are listed in `data/README_source.txt`.
 Open `COE352_Final_Project.ipynb` from the repository root and use Restart and Run All, or:
 
 ```bash
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1500 COE352_Final_Project.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=1500 COE352_Final_Project.ipynb
 ```
 
 A full run takes about 5 minutes and rewrites `figures/`. Random seeds are fixed. Runtime measurements differ between runs and machines, so `penaltyGrowth.png`, `randomizedSVD.png`, and the timing columns of `randomizedSVDTable.csv` change.
@@ -44,15 +46,22 @@ A full run takes about 5 minutes and rewrites `figures/`. Random seeds are fixed
 
 ## Main findings (one stock, one trading day)
 - On synthetic data, PCP recovers rank-2 matrices accurately in most trials; recovery degrades as rank or corruption grows.
-- On AAPL windows the sparse component is dense at the standard `lambda`.
-- Mahalanobis scoring does better than RPCA at the standard `lambda` on small feature spikes.
+- On AAPL windows, the sparse component is dense at the standard `lambda`. All 3,090 anomaly-study PCP runs met the reconstruction residual tolerance, and the largest relative duality gap was 0.383%. The diagonal validation example shows why residual tolerance alone cannot certify objective accuracy.
+- With row scores, Mahalanobis has median AP 0.807 at spike magnitude 2, compared with 0.708 for window PCA and 0.353 for standard RPCA. Mahalanobis and standard RPCA both reach 1.000 at magnitudes 4 and 8. Mahalanobis has the highest or tied median AP in 8 of 13 descriptive settings.
 - Window-fitted PCA absorbs large spikes into its principal components.
-- Liquidity withdrawals are close to random ranking for every method.
+- Liquidity withdrawal detection is weak. The two designs have expected random AP of 0.0373 (two 3-event intervals) and 0.0504 (one 10-event interval). Some 90% cuts raise AP above those references, but median precision@K is zero at both cuts, for both designs, and for every method in the 300-event study.
 - Long coherent blocks are partly absorbed into `L` by RPCA.
-- Top-of-book weighting helps level-1 spikes and hurts deeper levels.
+- In the within-method comparison, top-of-book weighting helps level-1 spikes on average and hurts deeper levels for standard RPCA.
 - No single `lambda` is best. Randomized SVD offers little gain on 20 columns.
 
+## Figures and tables
+
+- [Spike detection](figures/spikeDetection.png), [withdrawal detection by interval design](figures/withdrawalDetection.png), and [coherent versus random-sign block detection](figures/coherentDetection.png) are standalone panels.
+- [Summary table](figures/summaryTable.csv) includes row-score AP, precision@K, prevalence, and matched expected random AP. Prevalence also gives constant-score AP and expected random precision@K.
+- [Synthetic recovery](figures/syntheticRecovery.png), [singular spectra](figures/singularSpectrum.png), [clean decomposition](figures/cleanDecomposition.png), [depth weighting](figures/weightingByLevel.png), [lambda sensitivity](figures/lambdaSensitivity.png), and [window-size sensitivity](figures/windowSize.png) provide the supporting results.
+- [Randomized SVD figure](figures/randomizedSVD.png) and [benchmark table](figures/randomizedSVDTable.csv) summarize the standalone benchmark.
+
 ## References
-- Candès, Li, Ma, Wright, *Robust Principal Component Analysis?* (2011), https://arxiv.org/abs/0912.3599
+- Candès, Li, Ma, Wright, *Robust Principal Component Analysis?*, Journal of the ACM 58(3), 2011, https://doi.org/10.1145/1970392.1970395 ([preprint](https://arxiv.org/abs/0912.3599))
 - Lin, Chen, Ma, *The Augmented Lagrange Multiplier Method for Exact Recovery of Corrupted Low-Rank Matrices* (2010), https://arxiv.org/abs/1009.5055
-- COE 352 course notes (Prof. Tan Bui-Thanh), Chapters 2, 3, 5, 12, 14
+- COE 352 course notes (Prof. Tan Bui-Thanh), §2.9 (norms), Theorem 3.4.1 (optimal truncation), §§3.6–3.7 (energy and ranks), §5.2 (centered PCA), Theorem 5.5.1 (spectral-norm perturbation bound for arbitrary additive noise), Chapter 6 (regularization), §§12.3 and 12.6 (randomized SVD and costs), and Theorem 14.3.1 (SVT).

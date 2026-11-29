@@ -25,7 +25,7 @@ Randomized SVD: standalone benchmark only (done); not integrated into PCP.
 
 Approved by Arav (Nov 26):
 - Features per level `[askDistance,logAskSize,bidDistance,logBidSize]`, except level-1 `bidDistance` (identical to `askDistance`, both half spread) is replaced by top-level imbalance. 20 columns.
-- Uniform score `sum_j (1/5)*norm(level j)`, weighted score uses `[5,4,3,2,1]/15`; also report the row 2-norm.
+- Use the row 2-norm for primary cross-method comparisons and Mahalanobis's whitened row norm. Compare the uniform score `sum_j (1/5)*norm(level j)` with weights `[5,4,3,2,1]/15` within each method.
 - PCA subtracts each window's column mean; RPCA gets the calibration-standardized `M`. Include a Mahalanobis-style PCA score.
 - No detection delay (retrospective method sees future events); say why.
 
@@ -56,7 +56,7 @@ PCP/IALM is **not** in the textbook. Cite Candès, Li, Ma, Wright (2011, arXiv 0
 - LOBSTER: book row `i` matches message row `i`; order `askPrice,askSize,bidPrice,bidSize` per level; prices are scaled by 10000 (verify on official page); remove dummy prices before statistics; raw sizes stay nonnegative.
 - Calibration precedes evaluation. Fit normalization, PCA rank, and weights without evaluation labels. Handle zero variance and zero matrices.
 - Every method gets identical data and injections. Fixed documented seeds.
-- Metrics: average precision or precision@K first, with prevalence as random baseline. Do not double count events across overlapping windows.
+- Report average precision and precision@K with prevalence and expected random AP matched to the window and positive count. Prevalence is constant-score AP and expected random precision@K. Report two 3-event withdrawals and one 10-event withdrawal separately. Do not double count events across overlapping windows.
 - Do not tune until a favorable result appears; explain poor results.
 
 ## Team and Git
