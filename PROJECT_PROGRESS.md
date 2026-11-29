@@ -1,6 +1,6 @@
 # PROJECT_PROGRESS.md
 
-Last updated November 28, 2026
+Last updated November 29, 2026
 
 ## Group repository integration (November 29, 2026): current state
 This section supersedes the older state sections below, which describe the earlier repository.
