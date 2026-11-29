@@ -23,6 +23,8 @@ Reference files live in the parent folder (`../`). Read them there; never copy t
 
 Randomized SVD: standalone benchmark only (done); not integrated into PCP.
 
+Approved Nov 29: one added experiment, scattered versus contiguous support (256 matched signed errors, 128x40, seeds 12/23/34, ranks 2/5/10, magnitudes 2/8; credit Arhaan Nisar). No other new experiments or algorithms.
+
 Approved by Arav (Nov 26):
 - Features per level `[askDistance,logAskSize,bidDistance,logBidSize]`, except level-1 `bidDistance` (identical to `askDistance`, both half spread) is replaced by top-level imbalance. 20 columns.
 - Use the row 2-norm for primary cross-method comparisons and Mahalanobis's whitened row norm. Compare the uniform score `sum_j (1/5)*norm(level j)` with weights `[5,4,3,2,1]/15` within each method.
@@ -61,7 +63,8 @@ PCP/IALM is **not** in the textbook. Cite Candès, Li, Ma, Wright (2011, arXiv 0
 
 ## Team and Git
 - Inspect partner code before adding functionality. Do not rewrite, reformat, overwrite, or claim it. Keep shared signatures stable.
-- Remote: `https://github.com/aravp4/COE352_FinalProject_Group6.git`.
+- Official group repository: `https://github.com/anisar05/COE352-FinalProject.git` (public), local folder `../COE352-FinalProject`, integration branch `integration/group6-final`. The earlier repository `aravp4/COE352_FinalProject_Group6` is preserved and not edited. Do not push or merge into remote `main` without Arav's authorization.
+- Arhaan Nisar's prototype is in commit `6c53471`; keep its credit and never merge its simulator results with AAPL results.
 - Commit or push only after Arav reviews and approves. No push, force-push, merge, rebase, branch deletion, history rewrite, or discarding changes without approval.
 - Commits use Arav's verified repo-local `aravp4` identity. Never change global Git config. **No AI co-author trailers, no AI attribution lines in commits or PRs, no AI collaborators.**
 - Course AI policy: students must understand, verify, and explain all work. Add an AI-use acknowledgment only where the course requires it (the syllabus AI policy text asks for understanding and verification, not a disclosure statement; check Canvas before report submission), and keep it truthful and separate from Git metadata.

@@ -2,6 +2,17 @@
 
 Last updated November 28, 2026
 
+## Group repository integration (November 29, 2026): current state
+This section supersedes the older state sections below, which describe the earlier repository.
+
+- Repository `anisar05/COE352-FinalProject` (public). Local branch `integration/group6-final`; local `main` and remote `main` remain at `6c53471`. **Nothing pushed.**
+- History: merge of `6c53471` with the nine verified commits through `dd978ab`, followed by integration commits (`git log --graph`).
+- Added experiment (notebook, "Support Layout"): `layoutResults`, `figures/supportLayout.png`. 36 solves, all within residual tolerance, max gap 8.54e-3. Mean L error 0.0175 scattered vs 0.0754 block; S error 0.0255 vs 0.1067; block worse 18/18; L error by rank 2/5/10: block 0.0029, 0.097-0.102, 0.124; scattered ~1e-6, ~1e-6, 0.053; recall >=0.997 (group means), precision 0.780 vs 0.654.
+- Verification: full notebook executed in a new virtual environment with the pinned README packages (49 code cells, no errors); data checksums match. Earlier numeric outputs agreed to floating-point round-off (about 1e-10 relative) apart from timings; figure files rendered differently in that environment, so the verified figures were not replaced. In the committed notebook, earlier cell outputs are those of the verified `3618929` run, the four support-layout cells carry outputs from the fresh run, execution counts were renumbered, and a repeated pandas import was removed.
+- Report: 6 body pages with tables, references start page 7, 11 pt and 1 in margins; full PDF 11 pages with figures.
+- Presentation: 15 main slides (13:40 planned, not rehearsed), backup divider, 13 backups.
+- Open: Krushna Dash's and other contribution statements; Canvas checks; speaker confirmation; rehearsal; publication approval. The history to be published contains Arav's university email in commit metadata and `PROJECT_PROGRESS.md`.
+
 ## Project and repository state
 
 **Robust PCA for Limit Order Book Anomaly Detection** is the COE 352 Group 6 project for Prof. Tan Bui-Thanh. Team members are Arav Patel, Krushna Dash, and Arhaan Nisar. The question is when principal component pursuit (PCP) separates controlled order-book anomalies better than PCA, and when its low-rank plus sparse model breaks down.
