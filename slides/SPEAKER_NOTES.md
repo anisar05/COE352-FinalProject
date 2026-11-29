@@ -40,7 +40,7 @@ We reproduced PCP and IALM in NumPy and checked feasibility and the objective ga
 
 ## Slide 7: Three descriptions of normal behavior
 
-[Tentative speaker: Arav | 1:15]
+[Tentative speaker: Arav | 1:05]
 For PCA, the score is the length of what its top 11 directions cannot reconstruct. We fit the directions on either the test window or the calibration data. The rank comes from the median number of modes needed for 95 percent energy on calibration windows.
 For Mahalanobis, project on calibration directions, divide each coordinate by the square root of its variance plus the ridge, and take the row norm. A move in a quiet direction counts more.
 For PCP, the score is the row norm of S. We also score the centered input directly.
@@ -55,10 +55,11 @@ At rank 10 our randomized SVD benchmark was only slightly faster and was less ac
 
 ## Slide 9: Validation: recovery works, within limits
 
-[Tentative speaker: Arav | 0:55]
-We started with synthetic matrices for which we know the planted split. At rank 2 and 2 percent corruption, the L error is below one millionth, and we recover the support at the magnitude cutoff of 0.001.
-The chart gives the median L error. At rank 10 it ranges from about 5 to 19 percent.
-In 22 of the 36 trials, a feasible split has a lower objective than the planted split. In those cases, an exact solution of PCP still cannot recover the planted answer.
+[Tentative speaker: Arav | 1:10]
+We start with synthetic matrices where we know the planted split. On the left is the median L error: tiny at rank 2, about 5 to 19 percent at rank 10. In 22 of 36 trials a feasible split has a lower objective than the planted one, so even an exact solve would miss it.
+On the right is a matched test, from Arhaan's experiment, adapted to our solver. Same low-rank matrix, the same 256 errors with the same signs and sizes. Only their positions change: scattered, or packed into one 16 by 16 block.
+Packing them raises the mean L error from 1.8 to 7.5 percent, and the block is worse in all 18 pairs. The block puts 16 of 40 entries of a row in error, far from the random positions the theory assumes.
+This is about where errors sit. Later we keep the positions and change the signs.
 
 ## Slide 10: A small residual does not mean optimal
 
@@ -87,7 +88,7 @@ Mahalanobis is highest or tied in 8 of 13 descriptive settings.
 [Tentative speaker: Arhaan | 1:00]
 We shift ten size features together. At standard lambda, median AP falls from 1.00 to 0.74 to 0.59 as the coherent shift grows from 20 to 50 to 100 rows. The matched random-sign blocks stay at 1.00.
 For the isolated rank-one block, the cost in L is the magnitude times the square root of the product of the duration and feature count. The cost in S is lambda times the magnitude times that product. With ten features and lambda equal to one over root 300, they tie at 30 rows.
-The shorter coherent blocks rank better here. The 30-row calculation compares isolated assignments; the full matrix includes the background.
+On slide 9 we moved the errors; here the positions are fixed and only the signs change. The shorter coherent blocks rank better here. The 30-row calculation compares isolated assignments; the full matrix includes the background.
 
 ## Slide 14: Withdrawals stay hard; depth weights trade off
 
@@ -99,7 +100,7 @@ On the right, median depth results pool spike sizes at the standard penalty. The
 
 [Tentative speaker: Arhaan | 0:45]
 PCP recovered the easy synthetic split. On our book windows, S stayed dense even under a tighter solve. Mahalanobis led or tied across the three pooled spike magnitudes, and standard PCP ranked the longer coherent blocks worse than the shorter one.
-For future work, try stable PCP for dense ordinary variation and size-change features for withdrawals. More days and past-only fitting would test how these findings generalize and let us measure delay.
+For future work, try stable PCP for dense ordinary variation and size-change features for withdrawals. Our results rank past events. An alert system needs past-only fitting and a threshold set in advance. Arhaan built a prototype of that on simulated data; testing it on real days is next. Thank you.
 
 ## Slide 16: Backup slides
 
@@ -144,6 +145,7 @@ With faster penalty growth the residual test passes in fewer iterations, with la
 ## Slide 25: Randomized SVD benchmark
 
 Randomized SVD draws a Gaussian matrix, forms a sketch, takes a reduced QR, and does a small SVD. With oversampling 5 and rank 15 the sketch already has all 20 columns, so nothing is saved. Chapter 12 expects an advantage when the target rank is much smaller than both dimensions, which is not true here.
+Separately, Arhaan put randomized SVD inside the whole PCP solver on simulated books. It was slower than exact PCP at 10, 30, and 50 levels, with some convergence failures at 10. We kept the exact solver.
 
 ## Slide 26: Data checks, leakage, and fairness
 
@@ -156,3 +158,7 @@ These are three unlabeled illustrations of what the scores pick up. A high score
 ## Slide 28: Changes from the proposal
 
 We changed a few items from the proposal and we say why. Average precision and precision at K suit rare injected rows. Detection delay needs a method that only uses past data, and ours uses the whole window.
+
+## Slide 29: From rankings to alerts: a simulated prototype
+
+Arhaan built a separate monitoring prototype. It answers a different question: when should we raise an alert? It uses only a trailing window, sets each threshold on untouched validation data, and counts events detected and the delay for those it detects. It runs on a simulated order book, so we do not compare its numbers with our Apple results.
