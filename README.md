@@ -3,7 +3,7 @@ COE 352 Advanced Scientific Computation, Fall 2026. Group 6: Arav Patel, Krushna
 
 We split a time-by-feature order book matrix `M` into a low-rank part `L` and a sparse part `S` with Principal Component Pursuit (implemented in NumPy), and compare it with PCA and Mahalanobis scoring on controlled injected anomalies. Scores flag statistical anomalies only. They do not establish manipulation or intent.
 
-**Status:** computational work and independent review are complete. The verified notebook and results are final.
+**Status:** one authoritative notebook, report, and presentation. Under group review.
 
 ## Setup
 Tested on macOS with Anaconda Python 3.12.2 and the `python3` kernel (Python 3, ipykernel). Install the tested packages in a Python 3.12.2 environment and select that environment's kernel.
@@ -53,6 +53,24 @@ A full run takes about 5 minutes and rewrites `figures/`. Random seeds are fixed
 - Long coherent blocks are partly absorbed into `L` by RPCA.
 - In the within-method comparison, top-of-book weighting helps level-1 spikes on average and hurts deeper levels for standard RPCA.
 - No single `lambda` is best. Randomized SVD offers little gain on 20 columns.
+
+## Support layout
+The same 256 signed corruptions were placed either at scattered positions or in one 16×16 block of a 128×40 matrix (36 solves). Mean relative error in `L` rose from 1.8% to 7.5% and in `S` from 2.6% to 10.7%; the block was worse in all 18 matched pairs. This changes where the errors are. The coherent versus random-sign study changes their signs on a fixed support. See [the figure](figures/supportLayout.png).
+
+## Team contributions recorded in the repository
+- Arav Patel committed the AAPL pipeline, experiments, report, and slides.
+- Arhaan Nisar originated the support-layout experiment (adapted into the notebook with the verified solver and paired signs), a trailing-window monitoring prototype, and a benchmark of randomized SVD inside PCP.
+- Other contribution statements, including Krushna Dash's, are pending confirmation by all members.
+
+### Earlier prototype (kept in Git history)
+Commit `6c53471` holds Arhaan's original notebook, report, and README. To read them:
+
+```bash
+git show 6c53471:code/Team6_Robust_PCA_LOB.ipynb > /tmp/prototype.ipynb
+git show 6c53471:README.md
+```
+
+It runs on a **simulated** order book with trailing windows, prior-only PCA, a median/MAD baseline, validation-calibrated alert thresholds, episode recall, conditional detection delay, and randomized SVD inside PCP (slower than exact PCP on its simulated books, with some convergence failures at the narrowest width). It asks when to raise an alert, while this study ranks injected rows retrospectively on real AAPL data. Its numbers are not comparable with ours and are not combined with them.
 
 ## Figures and tables
 
