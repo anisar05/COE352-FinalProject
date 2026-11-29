@@ -10,7 +10,15 @@ __pycache__/
 .venv/
 .env
 .DS_Store
+**/.DS_Store
 .claude/settings.local.json
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+report/pagecheck.pdf
 
 # Course reference materials (do not redistribute)
 352Final*
