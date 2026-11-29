@@ -1,64 +1,67 @@
 # Robust PCA for Limit Order Book Anomaly Detection
+COE 352 Advanced Scientific Computation, Fall 2026. Group 6: Arav Patel, Krushna Dash, Arhaan Nisar.
 
-**Team 6 · Arav Patel, Krushna Dash, and Arhaan Nisar**
+We split a time-by-feature order book matrix `M` into a low-rank part `L` and a sparse part `S` with Principal Component Pursuit (implemented in NumPy), and compare it with PCA and Mahalanobis scoring on controlled injected anomalies. Scores flag statistical anomalies only. They do not establish manipulation or intent.
 
-This project uses Robust Principal Component Analysis (RPCA) to flag unusual changes in displayed liquidity and quotes. It asks which limit order book anomalies benefit from a sparse decomposition, and whether randomized singular value decomposition (SVD) speeds up the detector.
+**Status:** computational work and independent review are complete. The verified notebook and results are final.
 
-The [project notebook](Team6_Robust_PCA_LOB.ipynb) contains the data pipeline, detectors, experiments, and plots. It runs end to end on simulated data without a download.
-
-## Quick start
-
-Open Terminal in the folder containing the notebook. On macOS or Linux, run:
+## Setup
+Tested on macOS with Anaconda Python 3.12.2 and the `python3` kernel (Python 3, ipykernel). Install the tested packages in a Python 3.12.2 environment and select that environment's kernel.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install jupyterlab numpy pandas matplotlib scikit-learn threadpoolctl
-jupyter lab Team6_Robust_PCA_LOB.ipynb
+python -m pip install numpy==1.26.4 pandas==2.2.2 matplotlib==3.9.2 threadpoolctl==3.5.0 \
+  jupyter==1.0.0 nbconvert==7.16.4 ipykernel==6.28.0 ipython==8.27.0 matplotlib-inline==0.1.6
+python -m ipykernel install --sys-prefix --name python3 --display-name "Python 3 (ipykernel)"
 ```
 
-In JupyterLab, select **Run → Run All Cells**. The default configuration leaves `MESSAGE_CSV` and `ORDERBOOK_CSV` unset, which generates the seeded simulated order book. Keep the local `.venv/` directory out of Git.
+## Data
+Official LOBSTER sample: AAPL, June 21, 2012, 5 levels.
+Source: https://php.lobsterdata.com/info/DataSamples.php (format: https://php.lobsterdata.com/info/DataStructure.php).
 
-### Run with LOBSTER data
+The raw files are not committed. From the repository root:
 
-Download and extract a matched message and order-book CSV pair for the same ticker, date, and depth. Use the 10-level AAPL sample for the default configuration. [LOBSTER sample files](https://php.lobsterdata.com/info/DataSamples.php)
-
-In the first code cell, update the paths to match the extracted filenames:
-
-```python
-MESSAGE_CSV = "data/aapl_message_10.csv"
-ORDERBOOK_CSV = "data/aapl_orderbook_10.csv"
-LEVELS = 10
+```bash
+mkdir -p data/AAPL_2012-06-21_5
+curl -L -o data/AAPL_2012-06-21_5/sample.zip https://php.lobsterdata.com/info/sample/LOBSTER_SampleFile_AAPL_2012-06-21_5.zip
+unzip data/AAPL_2012-06-21_5/sample.zip -d data/AAPL_2012-06-21_5
 ```
 
-Run all cells again. The loader aligns the two files by row, samples the latest available snapshot each second, and selects a continuous span of valid snapshots. The evaluation injects labeled events into copies of those snapshots and inspects peaks in the untouched test interval separately.
+File names, dimensions, and checksums are listed in `data/README_source.txt`.
 
-## Methods
+## Running
+Open `COE352_Final_Project.ipynb` from the repository root and use Restart and Run All, or:
 
-- **Features.** At each second, compute the bid and ask distances from midprice in basis points and the log-transformed depth at each level. At 10 levels, this gives 40 features. Fit the feature scaling on the training split.
-- **Robust PCA.** Apply Principal Component Pursuit (PCP) with an inexact augmented Lagrangian solver to each trailing 128-second window. Decompose the window into a low-rank background and sparse deviations. Score the newest snapshot by the mean absolute magnitude of its sparse deviations.
-- **Baselines.** Compare PCP against ordinary PCA reconstruction error and feature-wise deviations from a rolling median scaled by the median absolute deviation (MAD).
-- **Evaluation.** Recover known components under scattered and contiguous synthetic corruptions. On held-out order book snapshots, compare detectors on matching injections of localized depth bursts, one-sided depth withdrawals, and spread widening. Set detector thresholds using untouched validation data before test scoring.
-- **Solver benchmark.** Compare exact and randomized SVD inside PCP using identical windows at 10, 30, and 50 book levels. Measure runtime, convergence, and agreement between recovered sparse components.
+```bash
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=1500 COE352_Final_Project.ipynb
+```
 
-## Results
+A full run takes about 5 minutes and rewrites `figures/`. Random seeds are fixed. Runtime measurements differ between runs and machines, so `penaltyGrowth.png`, `randomizedSVD.png`, and the timing columns of `randomizedSVDTable.csv` change.
 
-The results below come from the **simulated order book**. Average precision is averaged across three injection seeds. An event is detected if an alert fires while it is active.
+## Files
+- `COE352_Final_Project.ipynb` — all computation: PCP and synthetic validation, order book features, spectra, PCA/Mahalanobis/PCP comparison, anomaly experiments, sensitivity studies, randomized SVD benchmark
+- `data/` — local data and source notes
+- `figures/` — plots and tables written by the notebook
+- `PROJECT_PROGRESS.md` — results, limitations, and status
+- `AGENTS.md`, `CLAUDE.md` — project conventions for development tools
 
-| Detector | Average precision | Events detected |
-|---|---:|---:|
-| Exact PCP | 0.781 | 14/18 |
-| Randomized PCP | 0.781 | 14/18 |
-| Ordinary PCA | 0.405 | 12/18 |
-| Median/MAD | 0.650 | 9/18 |
+## Main findings (one stock, one trading day)
+- On synthetic data, PCP recovers rank-2 matrices accurately in most trials; recovery degrades as rank or corruption grows.
+- On AAPL windows, the sparse component is dense at the standard `lambda`. All 3,090 anomaly-study PCP runs met the reconstruction residual tolerance, and the largest relative duality gap was 0.383%. The diagonal validation example shows why residual tolerance alone cannot certify objective accuracy.
+- With row scores, Mahalanobis has median AP 0.807 at spike magnitude 2, compared with 0.708 for window PCA and 0.353 for standard RPCA. Mahalanobis and standard RPCA both reach 1.000 at magnitudes 4 and 8. Mahalanobis has the highest or tied median AP in 8 of 13 descriptive settings.
+- Window-fitted PCA absorbs large spikes into its principal components.
+- Liquidity withdrawal detection is weak. The two designs have expected random AP of 0.0373 (two 3-event intervals) and 0.0504 (one 10-event interval). Some 90% cuts raise AP above those references, but median precision@K is zero at both cuts, for both designs, and for every method in the 300-event study.
+- Long coherent blocks are partly absorbed into `L` by RPCA.
+- In the within-method comparison, top-of-book weighting helps level-1 spikes on average and hurts deeper levels for standard RPCA.
+- No single `lambda` is best. Randomized SVD offers little gain on 20 columns.
 
-Exact PCP detected four of six localized depth bursts versus one of six for ordinary PCA. Ordinary PCA detected five of six spread-widening events versus four of six for exact PCP. In the separate recovery experiment, mean relative low-rank error rose from 2.6% with scattered corruptions to 13.1% with contiguous blocks of the same size. Randomized PCP matched exact PCP's detection metrics to the reported precision and ran slower at all three benchmark depths.
+## Figures and tables
 
-These experiments characterize performance under controlled injections. Market performance still needs validation across real sessions. An alert identifies an unusual book state for review and does not establish manipulative intent.
+- [Spike detection](figures/spikeDetection.png), [withdrawal detection by interval design](figures/withdrawalDetection.png), and [coherent versus random-sign block detection](figures/coherentDetection.png) are standalone panels.
+- [Summary table](figures/summaryTable.csv) includes row-score AP, precision@K, prevalence, and matched expected random AP. Prevalence also gives constant-score AP and expected random precision@K.
+- [Synthetic recovery](figures/syntheticRecovery.png), [singular spectra](figures/singularSpectrum.png), [clean decomposition](figures/cleanDecomposition.png), [depth weighting](figures/weightingByLevel.png), [lambda sensitivity](figures/lambdaSensitivity.png), and [window-size sensitivity](figures/windowSize.png) provide the supporting results.
+- [Randomized SVD figure](figures/randomizedSVD.png) and [benchmark table](figures/randomizedSVDTable.csv) summarize the standalone benchmark.
 
 ## References
-
-- Candès et al. [Robust Principal Component Analysis?](https://arxiv.org/abs/0912.3599)
-- Lin et al. [The Augmented Lagrange Multiplier Method for Exact Recovery of Corrupted Low-Rank Matrices](https://arxiv.org/abs/1009.5055)
-- Halko et al. [Finding Structure with Randomness](https://arxiv.org/abs/0909.4061)
-- LOBSTER. [Order book and message file format](https://php.lobsterdata.com/info/DataStructure.php)
+- Candès, Li, Ma, Wright, *Robust Principal Component Analysis?*, Journal of the ACM 58(3), 2011, https://doi.org/10.1145/1970392.1970395 ([preprint](https://arxiv.org/abs/0912.3599))
+- Lin, Chen, Ma, *The Augmented Lagrange Multiplier Method for Exact Recovery of Corrupted Low-Rank Matrices* (2010), https://arxiv.org/abs/1009.5055
+- COE 352 course notes (Prof. Tan Bui-Thanh), §2.9 (norms), Theorem 3.4.1 (optimal truncation), §§3.6–3.7 (energy and ranks), §5.2 (centered PCA), Theorem 5.5.1 (spectral-norm perturbation bound for arbitrary additive noise), Chapter 6 (regularization), §§12.3 and 12.6 (randomized SVD and costs), and Theorem 14.3.1 (SVT).

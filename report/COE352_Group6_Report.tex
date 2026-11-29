@@ -1,0 +1,276 @@
+% COE 352 final report, Group 6
+% Compile from this folder. Figures are read from ../figures/.
+% For the page check (text, tables, equations only) compile pagecheck.tex.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 2pt}{2pt}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\graphicspath{{../figures/}{figures/}}
+% Float settings so figures share pages with text
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{4}\setcounter{bottomnumber}{3}\setcounter{totalnumber}{6}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\emergencystretch=1.5em
+\setlength{\parindent}{0pt}
+% \resultfigure[trim]{width}{file}{caption}{label}; trim shows one panel of a saved figure
+\newcommand{\resultfigure}[5][0 0 0 0]{%
+\ifdefined\NOFIGURES\else
+\begin{figure}[!htbp]\centering
+\includegraphics[trim=#1,clip,width=#2\linewidth]{#3}
+\caption{#4}\label{#5}
+\end{figure}\fi}
+\newcommand{\figref}[1]{\ifdefined\NOFIGURES Figure\else Figure~\ref{#1}\fi}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+
+\title{\vspace{-2.2em}\large\bfseries When Does Robust PCA Help? Low-Rank and Sparse Anomaly Detection in a Limit Order Book\vspace{-0.4em}}
+\author{\normalsize Arav Patel, Krushna Dash, Arhaan Nisar (Group 6)\\
+\normalsize COE 352 Advanced Scientific Computation, Fall 2026}
+\date{\vspace{-1.5em}}
+
+\begin{document}
+\setlength{\abovedisplayskip}{6pt plus 2pt}\setlength{\belowdisplayskip}{6pt plus 2pt}
+\maketitle
+\vspace{-1.5em}
+
+\section{Problem and Significance}
+A limit order book lists displayed buy and sell orders by price. Orders, cancellations, and trades can change it. Thin liquidity can make a trade move the price farther. Since unusual events rarely have labels, we rank them from the book data to support surveillance and risk monitoring. We arrange $T$ consecutive book states with $d$ features as $M\in\mathbb{R}^{T\times d}$ and ask whether it separates as
+\begin{equation}
+M=L+S,\qquad L\text{ low rank (ordinary structure)},\qquad S\text{ modeled as sparse}.
+\end{equation}
+
+\textbf{Question.} On one day of AAPL data, when does Robust Principal Component Analysis (RPCA), using Principal Component Pursuit (PCP), rank injected anomalies better than principal component analysis (PCA) and covariance-based scores, and when does it fail?
+
+\textbf{Answer.} At standard $\lambda$, pooled median average precision (AP) for PCP trailed Mahalanobis at spike magnitude 2 and tied at 4 and 8. PCP beat window PCA at 4 and 8. Longer coherent blocks left less change in $S$, and withdrawals were hard to detect. Scores are retrospective statistical rankings, not evidence of manipulation or intent.
+
+\section{State of the Art}
+\textbf{PCA baseline.} The truncated SVD $A_k$ is a best rank-$k$ approximation of $A$ in Frobenius and spectral norms (Theorem 3.4.1 \cite{notes}), and PCA applies it to column-centered data (\S5.2). For $X=L+N$ with $\operatorname{rank}(L)\le k$, Theorem 5.5.1 gives $\norm{X_k-L}_2\le2\norm{N}_2$. A few large errors can make $\norm{N}_2$ large, so the bound is weak for gross sparse corruption.
+
+\textbf{Low rank plus sparse.} Cand\`es et al.\ \cite{candes} solve
+\begin{equation}\label{eq:pcp}
+\min_{L,S}\ \norm{L}_*+\lambda\norm{S}_1\quad\text{subject to}\quad L+S=M,
+\end{equation}
+where $\norm{L}_*=\sum_i\sigma_i(L)$ (\S14.3) and $\norm{S}_1=\sum_{ij}|S_{ij}|$. With $\lambda=1/\sqrt{\max(T,d)}$, recovery is exact with high probability if the singular vectors of $L$ are spread over many coordinates (incoherent, compare Definition 14.4.1), the corrupted positions are uniformly random, and the rank and number of corruptions are below stated bounds. Chandrasekaran et al.\ \cite{chandra} give a related deterministic condition. A matrix such as $e_1e_1^T$ is both sparse and low rank, so the two parts cannot be told apart.
+
+\textbf{Solvers and variants.} The inexact augmented Lagrange multiplier method (IALM) \cite{lin} uses one SVD and entrywise shrinkage per iteration. Non-convex solvers \cite{netrapalli,yi} reduce cost under their recovery assumptions. Randomized SVD \cite{halko} (\S12.3) approximates the SVD at small target ranks. Stable PCP \cite{zhou} allows dense noise, and Outlier Pursuit \cite{xu} groups corruptions by column. Online RPCA \cite{feng} processes incoming samples and tensor RPCA \cite{lu} uses three-way data.
+
+\textbf{Order books.} DeepLOB \cite{deeplob} trains a neural network to predict mid-price direction, a supervised forecasting task. A preprint \cite{letteri} compares thirteen outlier detectors on Bitcoin order books and judges them by trading backtests rather than anomaly labels.
+
+\textbf{Our position.} We fit exact-constraint PCP on complete windows to test when the low-rank and entrywise sparse model separates known injections. We check decomposition quality and detection separately.
+
+\section{Group Contributions: Methods}
+We implement PCP with IALM in NumPy and verify feasibility, objective accuracy, and recovery. Our matched injections compare simple scores and vary depth weights, $\lambda$, window length, and sign coherence. We derive the isolated-block crossover and benchmark randomized SVD separately.
+
+\subsection{Data and features}
+We use the LOBSTER sample for AAPL, June 21, 2012, with five levels \cite{lobster,huang}: 301{,}587 events. All 301{,}586 checkable message-to-book transitions agree, and no row has a missing, dummy, or crossed price. With ask and bid prices $a_j,b_j$, sizes $q^a_j,q^b_j$, and mid-price $m=(a_1+b_1)/2$, level $j$ gives
+\[
+10^4(a_j-m)/m,\quad\log(1+q^a_j),\quad10^4(m-b_j)/m,\quad\log(1+q^b_j).
+\]
+At level 1 both distances equal half the relative spread in basis points, so we replace the bid distance by the imbalance $(q^b_1-q^a_1)/(q^b_1+q^a_1)$, giving $d=20$. Each feature is standardized with the mean and standard deviation of 10:00--10:30 (29{,}698 events). We evaluate five later windows of $T=300$ events starting at 11:00, 12:00, 13:00, 14:00, and 15:00.
+
+\subsection{Rank measures and PCA scores}
+We measure retained energy $\eta_k=\sum_{i\le k}\sigma_i^2/\sum_i\sigma_i^2$, the smallest $k_{95}$ with $\eta_k\ge0.95$, stable rank $\norm{A}_F^2/\norm{A}_2^2$, and numerical rank $\#\{\sigma_i>0.01\sigma_1\}$ (\S\S3.6--3.7). \textbf{Window PCA} centers each window and keeps the residual $R=X_c-(X_c)_k$. \textbf{Calibration PCA} uses the calibration mean and directions $V_k$: $R=X_c-X_cV_kV_k^T$. We use $k=11$, the median $k_{95}$ of 98 calibration windows. For recovered $L$ we count singular values above $10^{-6}\sigma_1(L)$. For $S$ density and estimated support we count entries with $|S_{ij}|>10^{-3}$.
+
+\subsection{Mahalanobis distance}
+The Mahalanobis distance \cite{mahalanobis} measures how far event $x$ is from the calibration mean $\bar x$, after dividing each principal coordinate by the square root of its calibration variance plus the ridge:
+\begin{equation}
+d(x)^2=\sum_{j=1}^{20}\frac{\big(v_j^T(x-\bar x)\big)^2}{\gamma_j+\delta},\qquad\gamma_j=\frac{\sigma_j^2}{N-1},\qquad\delta=10^{-6}\gamma_1,
+\end{equation}
+where $\sigma_j,v_j$ come from the SVD of the $N$ centered calibration rows. A move in a direction that usually varies little counts more. The ridge $\delta$ (compare Tikhonov regularization, \S6.5) changes no score by more than $2.7\times10^{-5}$ relative, since the condition number is only 133.
+
+\subsection{Solving PCP}
+Let $\mathcal{S}_\tau(x)=\operatorname{sign}(x)\max(|x|-\tau,0)$ shrink each entry, and let $\mathcal{D}_\tau(Y)=U(\Sigma-\tau I)_+V^T$ shrink each singular value. IALM adds to the objective a multiplier term and a penalty for violating the constraint:
+\begin{equation*}
+\norm{L}_*+\lambda\norm{S}_1+\langle Y,M-L-S\rangle+\tfrac{\mu}{2}\norm{M-L-S}_F^2 .
+\end{equation*}
+Minimizing over $L$ (Theorem 14.3.1), then over $S$, then correcting $Y$ gives
+\begin{equation}\label{eq:ialm}
+\begin{aligned}
+L&\leftarrow\mathcal{D}_{1/\mu}(M-S+Y/\mu), & S&\leftarrow\mathcal{S}_{\lambda/\mu}(M-L+Y/\mu),\\
+Y&\leftarrow Y+\mu(M-L-S), & \mu&\leftarrow\min(\rho\mu,\bar\mu).
+\end{aligned}
+\end{equation}
+We start from $S=Y=0$, $\mu=1.25/\norm{M}_2$, use $\rho=1.05$ and cap $\bar\mu$ at $10^7$ times the initial $\mu$, and stop when $\norm{M-L-S}_F/\norm{M}_F<10^{-6}$ (at most 500 iterations). The version in \cite{lin} differs in the initial $Y$, the $\mu$ rule, and a second stopping test.
+
+\subsection{Duality gap}
+A small residual shows $L+S\approx M$, not that the objective is minimal. If $\norm{Y}_2\le1$ and $\max|Y_{ij}|\le\lambda$, then for every split $L+S=M$,
+\begin{equation}
+\langle Y,M\rangle=\langle Y,L\rangle+\langle Y,S\rangle\le\norm{L}_*+\lambda\norm{S}_1 .
+\end{equation}
+Divide the final multiplier by $\max(1,\norm{Y}_2,\max|Y_{ij}|/\lambda)$ to obtain $\hat Y$. Then $D=\langle\hat Y,M\rangle$ is a lower bound on the optimum. With $P$ the objective of the feasible pair $(L,M-L)$, $(P-D)/P$ bounds its objective error relative to $P$. Recovery is a separate question.
+
+\subsection{Scores and metrics}
+The score of event $i$ is the row norm $\norm{R_{i,:}}_2$, where $R$ is the PCA residual, the PCP matrix $S$, or the window-centered $M$ (a \emph{no-decomposition} control). The Mahalanobis score is the same norm after whitening. \textbf{All comparisons across methods use these row scores.} To study depth, we compare within a method
+\begin{equation}
+u_i=\sum_{j=1}^5\tfrac15\norm{R_{i,j}}_2\quad\text{and}\quad w_i=\sum_{j=1}^5\omega_j\norm{R_{i,j}}_2,\qquad\omega=\tfrac1{15}(5,4,3,2,1),
+\end{equation}
+where $R_{i,j}$ holds the four features of level $j$ and the weights were fixed in advance.
+
+With $K$ injected rows, \textbf{precision@K} is the fraction of the $K$ highest scores that are injected. Going down the ranking, $\mathrm{Prec}_n$ is the injected fraction of the top $n$ and $\mathrm{Rec}_n$ the fraction of all injected rows found. \textbf{Average precision} is $\mathrm{AP}=\sum_n(\mathrm{Rec}_n-\mathrm{Rec}_{n-1})\mathrm{Prec}_n$, which suits rare positives \cite{saito}. Tied scores are grouped (precision@K averages over tie orders). Random ranking has expected precision@K equal to the prevalence $K/T$, and expected AP
+$H_T/T+(K-1)(T-H_T)/(T(T-1))$ with $H_T=\sum_{i\le T}1/i$, which is $0.037$ for $T=300$, $K=6$.
+
+\section{Group Contributions: Experiments and Challenges}
+\subsection{Controlled injections}
+Real events have no labels, so we inject disturbances into copies of the clean windows:
+\begin{itemize}
+\item \textbf{Spikes:} add $\pm2$, 4, or 8 standardized units to 1 or 2 features of level 1, 3, or 5 in 6 rows.
+\item \textbf{Withdrawals:} cut one displayed size at level 1, 3, or 5 by 50\% or 90\%, for two 3-event intervals or one 10-event interval, and rebuild the features.
+\item \textbf{Blocks:} shift all 10 size features by $z=2$ or 4 for $\tau=20$, 50, or 100 rows, with equal (coherent) or random signs.
+\end{itemize}
+Every method receives the same corrupted matrix. We report medians over 5 windows and 3 seeds. These repeats come from one day and are not independent, and rows we did not inject are not verified anomaly-free.
+
+\subsection{Numerical challenges}
+\textbf{Stopping too early.} In three synthetic cases, $\rho=1.5$ met the residual tolerance but left duality gaps of $1.4\times10^{-2}$ to $7.6\times10^{-2}$, and the rank-10 case returned rank 17. Lin et al.\ \cite{lin} prove convergence when $\mu_k$ never decreases and $\sum\mu_k^{-1}$ diverges, and show it can fail when the sum is finite. Fast growth shrinks $\mu_k^{-1}$ quickly. The cap would make the sum diverge if we continued, but the residual test stops long before it. With $\rho=1.05$ the gaps were $2.2\times10^{-4}$ to $5.2\times10^{-3}$ at four to six times the iterations. $\rho=1.01$ lowered them to $3.0\times10^{-5}$--$3.7\times10^{-4}$ at three to four times more cost. We use $\rho=1.05$.
+
+\textbf{Residual is not optimality.} For $M=\operatorname{diag}(1,0)$ our solver reaches zero residual in two iterations with objective $0.866$, but the optimum, certified by $Y=\lambda M$, is $\lambda=0.707$: a gap of 18.35\%. In the anomaly studies all 3{,}090 solves met the residual tolerance and the largest gap was 0.383\%.
+
+\subsection{When does a coherent block move into $L$?}\label{sec:block}
+Take the disturbance alone, $B=-z\,ab^T$, where $a$ marks $\tau$ rows and $b$ marks $c$ columns with ones. Its rank is one, so
+\begin{equation}
+\norm{B}_*=z\norm{a}_2\norm{b}_2=z\sqrt{\tau c},\qquad\lambda\norm{B}_1=\lambda z\tau c .
+\end{equation}
+These are the PCP costs of putting all of $B$ in $L$ or all of it in $S$. Placing it in $L$ is cheaper when
+\begin{equation}\label{eq:thresh}
+\sqrt{\tau c}<\lambda\tau c\iff\tau>\frac1{\lambda^2c}.
+\end{equation}
+For $\lambda=1/\sqrt{300}$ and $c=10$ the costs are \emph{equal at $\tau=30$ events}, for any $z>0$; longer blocks are cheaper in $L$. This compares two assignments of an isolated rank-one disturbance. It is not a guaranteed failure threshold for the contaminated order book matrix, where the background also shares $L$ and $S$. Random signs generally increase the rank. At fixed support and magnitude, a higher-rank block has higher nuclear norm than the coherent block.
+
+\subsection{Changes from our proposal}
+We report AP and precision@K without ROC AUC or detection delay, since fitting uses the full window. We use fixed windows, controlled feature and size edits, and unlabeled natural cases. Randomized SVD is a separate benchmark. FI-2010, tensors, and dynamic mode decomposition are outside this study.
+
+\section{Results and Discussion}
+\subsection{Synthetic validation}
+We built $M=L_{\rm true}+S_{\rm true}$ ($200\times30$, $L_{\rm true}$ with unit standard deviation, spikes $\pm5$). At rank 2 with 2\% corruption, PCP recovered $L$ and $S$ with relative errors $4.9\times10^{-7}$ and $3.6\times10^{-7}$ in 21 iterations, with exact support at the $10^{-3}$ cutoff. Over ranks 2, 5, 10 and 0.5--10\% corruption (3 trials each), median $L$ error was about $10^{-6}$ at rank 2, $2.3\times10^{-4}$ to $6.4\times10^{-2}$ at rank 5, and 0.054 to 0.19 at rank 10 (\figref{fig:sweep}). In all 22 of 36 trials with error above $10^{-3}$, a feasible split had a \emph{lower} objective than the truth. Solving PCP exactly would therefore not return the truth: the limit is the model at this $\lambda$. With 30\% corruption or rank 20, the errors were 0.13 and 0.47.
+
+\subsection{Order book structure}
+Centered windows need 9--12 of 20 modes for 95\% energy and have stable rank 3.0--4.9. Shuffling each column independently in time raises these to 16--18 modes and 6.5--11.6, so the features share real structure (\figref{fig:spectrum}), although every window has numerical rank 20. PCP returned $L$ of rank 10--11, yet 65--71\% of entries per window had $|S_{ij}|>10^{-3}$ (42--53\% exceeded 0.1 in magnitude), with at least one above cutoff in each row (\figref{fig:clean}). With $\rho=1.01$, gaps fell below $10^{-4}$, $S$ changed by at most 0.21\%, and every top-15 list stayed the same. The dense $S$ persisted. Without injections, two methods share on average only 1.0--4.4 of their top 15 events (0.75 expected at random).
+
+\subsection{Feature spikes}
+\begin{table}[htbp]\centering\small
+\caption{Spikes: median row-score AP and precision@K (P@K), six injected rows. Expected random AP is 0.037.}\label{tab:spike}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llccccccc}
+\toprule
+ & Size & None & \shortstack{Window\\PCA} & \shortstack{Calib.\\PCA} & Mahal. & \shortstack{PCP\\$0.5\lambda$} & \shortstack{PCP\\$\lambda$} & \shortstack{PCP\\$2\lambda$}\\\midrule
+AP & 2 & .121 & .708 & .315 & \textbf{.807} & .121 & .353 & .717\\
+ & 4 & .807 & .774 & .854 & \textbf{1.000} & .852 & \textbf{1.000} & \textbf{1.000}\\
+ & 8 & \textbf{1.000} & .560 & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000}\\\midrule
+P@K & 2 & .167 & .667 & .333 & \textbf{.833} & .167 & .333 & .667\\
+ & 4 & .833 & .667 & .833 & \textbf{1.000} & .833 & \textbf{1.000} & \textbf{1.000}\\
+ & 8 & \textbf{1.000} & .500 & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} & \textbf{1.000}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mahalanobis led at size 2 and tied for best at sizes 4 and 8 (Table~\ref{tab:spike}, \figref{fig:detect}). Over 13 descriptive settings (3 spike sizes, 4 withdrawal cases, 3 spike levels, 3 block durations), its median AP was highest or tied in \textbf{8}. PCP at $\lambda$ trailed window PCA at size 2 (0.353 against 0.708) and passed it at sizes 4 and 8. Window PCA absorbed large spikes into its principal directions: the fraction of a spike left in its residual fell from 0.47 at size 2 to 0.09 at size 8, while PCP kept at least 0.95 in $S$. At size 2 that is not enough, because $S$ also holds ordinary variation. Size 8 is easy: even the no-decomposition control is perfect.
+
+\subsection{Liquidity withdrawals}
+\begin{table}[htbp]\centering\small
+\caption{Withdrawals: median row-score AP by interval design. ``Random'' is the matched expected AP.}\label{tab:with}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llcccccccc}
+\toprule
+Intervals & Cut & Random & None & \shortstack{Window\\PCA} & \shortstack{Calib.\\PCA} & Mahal. & \shortstack{PCP\\$0.5\lambda$} & \shortstack{PCP\\$\lambda$} & \shortstack{PCP\\$2\lambda$}\\\midrule
+Two $\times$ 3 & 50\% & .037 & .035 & .042 & .025 & .028 & .040 & .028 & .034\\
+ & 90\% & .037 & .071 & .068 & .033 & .061 & .072 & .059 & .072\\
+One $\times$ 10 & 50\% & .050 & .035 & .056 & .033 & .031 & .036 & .040 & .036\\
+ & 90\% & .050 & .050 & .066 & .038 & .044 & .062 & .083 & .079\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every method is weak (Table~\ref{tab:with}, \figref{fig:withfig}). Some 90\% cuts raise AP above random, but the best median is 0.083 and median precision@K is zero in all 28 primary comparisons (four settings and seven methods). A cut moves an injected row by a median of only 0.54 (50\%) or 1.75 (90\%) standardized units, compared with at least 2.4 for spikes: the logarithm compresses size changes.
+
+\subsection{Coherent blocks and the choice of $\lambda$}
+\begin{table}[htbp]\centering\small
+\caption{Effect of $\lambda$: median rank and density over spike experiments; block AP at $z=4$.}\label{tab:lambda}
+\begin{tabular}{lccccccc}
+\toprule
+ & \shortstack{rank\\of $L$} & \shortstack{density\\of $S$} & \shortstack{spike AP\\(all sizes)} & \shortstack{spike AP\\(size 2)} & \shortstack{equal-cost\\$\tau$} & \multicolumn{2}{c}{block AP at $\tau=20,50,100$}\\\midrule
+$0.5\lambda$ & 1 & .943 & .852 & .121 & 120 & \multicolumn{2}{c}{1.00, 1.00, 1.00}\\
+$\lambda$ & 11 & .692 & 1.000 & .353 & 30 & \multicolumn{2}{c}{1.00, 0.74, 0.59}\\
+$2\lambda$ & 20 & .065 & 1.000 & .717 & 7.5 & \multicolumn{2}{c}{0.17, 0.25, 0.38}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $\lambda$, PCP ranked a 20-event coherent block perfectly but fell to AP 0.74 and 0.59 at 50 and 100 events, and the share of the block left in $S$ fell from 0.74 to 0.14. With random signs, AP stayed 1.00 and $S$ kept about 0.96 (\figref{fig:block}); the median rank of $L$ stayed 11. The trend is consistent with the isolated cost comparison in equation~\eqref{eq:thresh} and with more of the coherent shift entering $L$. The no-decomposition control and Mahalanobis both attain AP~1.00.
+
+At $2\lambda$, magnitude-2 spike AP improves, and magnitudes 4 and 8 tie standard PCP. $L$ has full rank and coherent block AP is 0.17, 0.25, and 0.38 (Table~\ref{tab:lambda}). At $0.5\lambda$ block AP is 1.00, the longest block retains 0.65 of its change in $S$, and median $L$ rank is 1. We select no value from these labels.
+
+\textbf{Window length.} For 150, 300, and 600 events, calibration gave $k=10$, 11, 12, and Mahalanobis AP on size-2 spikes was 0.92, 0.85, 0.84. For a coherent block covering one sixth of the window (25, 50, 100 rows), PCP AP was 1.00, 0.74, 0.33 with $\lambda$ fixed at $1/\sqrt{300}$, versus 0.22, 0.74, 0.55 with $\lambda=1/\sqrt T$. At 2\% prevalence, expected random AP was 0.050, 0.037, 0.030. Length also changes the data, so its effect cannot be isolated.
+
+\subsection{Depth weighting}
+\begin{table}[htbp]\centering\small
+\caption{Median spike AP (all sizes) by injected level.}\label{tab:weight}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Window PCA} & \multicolumn{3}{c}{PCP $\lambda$}\\
+Score & L1 & L3 & L5 & L1 & L3 & L5\\\midrule
+uniform & .634 & .672 & .632 & .827 & .847 & .827\\
+weighted & .728 & .638 & .488 & 1.000 & .582 & .086\\
+row norm & .703 & .670 & .604 & 1.000 & 1.000 & 1.000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:weight} gives median AP. The \emph{mean paired} changes for standard PCP (weighted minus uniform) are $+0.076$, $-0.102$, and $-0.477$ at levels 1, 3, and 5 (\figref{fig:weight}). The no-decomposition control shows the same trade-off ($+0.150$ at level 1, $-0.365$ at level 5). For PCP the row norm ties top weighting at level 1 and beats it at deeper levels.
+
+\subsection{Natural events and randomized SVD}
+Three unlabeled peaks illustrate the scores: Mahalanobis flagged a three-share bid executed on the next message, PCP a one-share best ask, and window PCA the interval after 306 shares executed at the best ask within 3~ms.
+
+On $300\times20$ windows and the $29698\times20$ calibration matrix, randomized SVD used oversampling 5, no power iterations, and one thread. At rank 5 it ran 1.65--1.89 times faster with 9--13\% more error than optimal truncation. At rank 10 it ran 1.14--1.21 times faster with 9--24\% more error. At rank 15 the sketch spans all 20 columns: the error matched and speedup was 0.85--0.88. Timings are machine specific. With only 20 columns and a threshold that must retain all singular values above $1/\mu$, we kept exact SVD in PCP (\S12.6).
+
+\section{Conclusions and Future Work}
+PCP recovered the easy synthetic case. On the order book, moderately low rank and dense $S$ limited separation. Magnitude, depth, and sign coherence changed what each method detected. Simple controls were competitive.
+
+\textbf{Limitations:} one stock and day, dependent windows, stylized injections, retrospective scores, and unlabeled natural events. \textbf{Future work:} test size-change features for withdrawals, stable PCP \cite{zhou} for dense variation, and row penalties \cite{xu} for whole-event anomalies. Test more stocks and days and use past-only fitting to measure delay.
+
+\textbf{Individual contributions.} \emph{[Pending confirmation by all three group members.]}
+
+\clearpage
+\ifdefined\NOFIGURES\else
+\section*{Figures}
+\resultfigure{0.95}{syntheticSweep}{Synthetic recovery: median relative error and range over 3 trials.}{fig:sweep}
+\resultfigure[572bp 0 0 0]{0.66}{singularSpectrum}{Singular values (top) and retained energy (bottom) of the centered windows. Dashed: one column-shuffled window.}{fig:spectrum}
+\resultfigure{1.0}{cleanDecomposition}{First clean window: $M$, PCP components $L$ and $S$, and the window PCA residual.}{fig:clean}
+\resultfigure{0.72}{spikeDetection}{Median row-score AP for spikes. Bars: interquartile range. Dotted: expected random AP. RPCA denotes PCP.}{fig:detect}
+\resultfigure{1.0}{withdrawalDetection}{Withdrawal row-score AP by interval design. Bars: interquartile range. Dotted: expected random AP. RPCA denotes PCP.}{fig:withfig}
+\resultfigure{1.0}{coherentDetection}{Block AP at $z=4$. Left: no decomposition, calibration PCA, Mahalanobis, and PCP $0.5\lambda$ overlap at 1.0. RPCA denotes PCP.}{fig:block}
+\resultfigure[0 0 500bp 0]{0.68}{weightingByLevel}{Spikes: mean paired AP change, weighted minus uniform, by injected level. RPCA denotes PCP.}{fig:weight}
+\clearpage
+\fi
+\begin{thebibliography}{99}\small
+\setlength{\itemsep}{1pt}
+\bibitem{notes} T. Bui-Thanh, \emph{Advanced Scientific Computation}, COE 352 course notes, UT Austin, Fall 2026.
+\bibitem{candes} E. J. Cand\`es, X. Li, Y. Ma, and J. Wright, ``Robust principal component analysis?'' \emph{J. ACM}, 58(3), Article 11, pp. 11:1--11:37, 2011. \url{https://doi.org/10.1145/1970392.1970395}
+\bibitem{chandra} V. Chandrasekaran, S. Sanghavi, P. A. Parrilo, and A. S. Willsky, ``Rank-sparsity incoherence for matrix decomposition,'' \emph{SIAM J. Optim.}, 21(2):572--596, 2011.
+\bibitem{lin} Z. Lin, M. Chen, and Y. Ma, ``The augmented Lagrange multiplier method for exact recovery of corrupted low-rank matrices,'' arXiv:1009.5055, 2010 (revised 2013).
+\bibitem{netrapalli} P. Netrapalli, U. N. Niranjan, S. Sanghavi, A. Anandkumar, and P. Jain, ``Non-convex robust PCA,'' NIPS 2014. arXiv:1410.7660.
+\bibitem{yi} X. Yi, D. Park, Y. Chen, and C. Caramanis, ``Fast algorithms for robust PCA via gradient descent,'' \emph{Advances in Neural Information Processing Systems} 29, 2016.
+\bibitem{halko} N. Halko, P. G. Martinsson, and J. A. Tropp, ``Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions,'' \emph{SIAM Review}, 53(2):217--288, 2011.
+\bibitem{zhou} Z. Zhou, X. Li, J. Wright, E. Cand\`es, and Y. Ma, ``Stable principal component pursuit,'' arXiv:1001.2363, 2010.
+\bibitem{xu} H. Xu, C. Caramanis, and S. Sanghavi, ``Robust PCA via outlier pursuit,'' NIPS 2010. arXiv:1010.4237.
+\bibitem{feng} J. Feng, H. Xu, and S. Yan, ``Online robust PCA via stochastic optimization,'' \emph{Advances in Neural Information Processing Systems} 26:404--412, 2013.
+\bibitem{lu} C. Lu, J. Feng, Y. Chen, W. Liu, Z. Lin, and S. Yan, ``Tensor robust principal component analysis with a new tensor nuclear norm,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, 42(4):925--938, 2020.
+\bibitem{deeplob} Z. Zhang, S. Zohren, and S. Roberts, ``DeepLOB: Deep convolutional neural networks for limit order books,'' \emph{IEEE Trans. Signal Process.}, 67(11):3001--3012, 2019.
+\bibitem{letteri} I. Letteri, ``A comparative analysis of statistical and machine learning models for outlier detection in Bitcoin limit order books,'' arXiv:2507.14960, 2025 (preprint).
+\bibitem{mahalanobis} P. C. Mahalanobis, ``On the generalised distance in statistics,'' 1936; reprinted in \emph{Sankhya A}, 80(S1):1--7, 2018.
+\bibitem{saito} T. Saito and M. Rehmsmeier, ``The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,'' \emph{PLOS ONE}, 10(3):e0118432, 2015.
+\bibitem{huang} R. Huang and T. Polak, LOBSTER: Limit Order Book Reconstruction System, technical report, Humboldt-Universit\"at zu Berlin, 2011. \url{https://php.lobsterdata.com/info/docs/LobsterReport.pdf}
+\bibitem{lobster} LOBSTER: Limit Order Book System -- The Efficient Reconstructor at Humboldt Universit\"at zu Berlin, Germany. \url{http://LOBSTER.wiwi.hu-berlin.de}. ``Data samples'' and ``Output structure.'' \url{https://php.lobsterdata.com/info/DataSamples.php}, \url{https://php.lobsterdata.com/info/DataStructure.php} (accessed November 26, 2026).
+\end{thebibliography}
+\end{document}
